@@ -1,6 +1,6 @@
 # Changelog — `octogen-ai-sdk`
 
-## Unreleased
+## 0.21.0 — 2026-12-08
 
 - `list_taxonomy_categories()` takes `q`: words that name a category, such as
   `"couch"` or `"chelsea boots"`, return the categories they name, best match
@@ -15,6 +15,9 @@
   (`ProgrammaticProductSearchTotal`), and results are
   `ProgrammaticProductSearchItem`, with `attributes` and `primary_color`.
 - `search_products()` accepts `limit` up to 300, as the API does.
+- Product `available_options` is now `ProductAvailableOptions` (the full
+  selection, with `ProductOptionLink` per value) instead of a dict of
+  `ProductOptionValue` lists. `ProductOptionValue` stays as a legacy model.
 - Refresh the generated types from the published Platform v1 contract.
 
 ## 0.20.0 — 2026-11-19
