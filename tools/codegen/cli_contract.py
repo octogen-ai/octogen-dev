@@ -22,6 +22,11 @@ def render(spec: dict) -> str:
                 {**target, **{k: v for k, v in node.items() if k != "$ref"}},
                 (*trail, ref),
             )
+        if "const" in node:
+            # `const: x` is `enum: [x]`; the CLI validator only knows `enum`.
+            node = {k: v for k, v in node.items() if k != "const"} | {
+                "enum": [node["const"]]
+            }
         return {k: resolve(v, trail) for k, v in node.items()}
 
     def check_schema(schema: dict) -> None:

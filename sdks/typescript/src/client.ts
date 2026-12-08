@@ -66,6 +66,7 @@ import type {
   Facet,
   TaxonomyAttributePage,
   TaxonomyAttributeValuePage,
+  TaxonomyColors,
   TaxonomyCategoryPage,
   TaxonomyPageParams,
 } from "./models.js";
@@ -607,8 +608,10 @@ export class OctogenClient {
 
   /**
    * Root taxonomy categories, or one category's children
-   * (`GET /v1/taxonomy/categories`). Each category's `facets` select it in
-   * `searchProducts` and `countProductFacets` unchanged.
+   * (`GET /v1/taxonomy/categories`). With `q`, the categories those words
+   * name instead, best match first; with `q` and `parent`, only `parent`'s
+   * descendants. Each category's `facets` select it in `searchProducts` and
+   * `countProductFacets` unchanged.
    */
   async listTaxonomyCategories(
     params: ListTaxonomyCategoriesParams = {},
@@ -616,9 +619,24 @@ export class OctogenClient {
   ): Promise<TaxonomyCategoryPage> {
     const data = await this.json("listTaxonomyCategories", {
       context: options.context,
-      query: { parent: params.parent, offset: params.offset, limit: params.limit },
+      query: {
+        parent: params.parent,
+        q: params.q,
+        offset: params.offset,
+        limit: params.limit,
+      },
     });
     return data as TaxonomyCategoryPage;
+  }
+
+  /**
+   * Every value the `color_family` and `color` search facets accept
+   * (`GET /v1/taxonomy/colors`): 12 families and their shades. Send them
+   * unchanged, such as `{ name: "color", values: ["navy"] }`.
+   */
+  async listTaxonomyColors(options: RequestOptions = {}): Promise<TaxonomyColors> {
+    const data = await this.json("listTaxonomyColors", { context: options.context });
+    return data as TaxonomyColors;
   }
 
   /**
@@ -1109,8 +1127,8 @@ function toSearchPayload(
     assertStores(params.stores, 20);
   }
   const limit = params.limit ?? 50;
-  if (!Number.isInteger(limit) || limit < 1 || limit > 100) {
-    throw new TypeError("limit must be an integer between 1 and 100");
+  if (!Number.isInteger(limit) || limit < 1 || limit > 300) {
+    throw new TypeError("limit must be an integer between 1 and 300");
   }
   assertSearchControls(params);
 
@@ -1165,6 +1183,9 @@ function toSearchPayload(
   }
   if (params.debug !== undefined) {
     payload.debug = params.debug;
+  }
+  if (params.include !== undefined) {
+    payload.include = [...params.include];
   }
   return payload;
 }

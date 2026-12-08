@@ -22,6 +22,9 @@ from octogen_ai_sdk import (
     ProgrammaticFacetCountsResponse,
     TaxonomyCategory,
     TaxonomyCategoryPage,
+    TaxonomyColorFacet,
+    TaxonomyColorFamilyFacet,
+    TaxonomyColors,
 )
 from pydantic import ValidationError
 
@@ -83,6 +86,9 @@ def test_new_models_are_exported() -> None:
         "TaxonomyCategoryPage",
         "TaxonomyAttributePage",
         "TaxonomyAttributeValuePage",
+        "TaxonomyColors",
+        "ProgrammaticProductSearchItem",
+        "ProgrammaticProductSearchTotal",
     ):
         assert name in octogen_ai_sdk.__all__
         assert getattr(octogen_ai_sdk, name) is not None
@@ -142,6 +148,70 @@ async def test_list_taxonomy_categories_lists_roots_without_parent() -> None:
 
     assert str(route.calls.last.request.url) == f"{BASE_URL}/taxonomy/categories"
     assert page.parent is None
+
+
+@respx.mock
+async def test_list_taxonomy_categories_finds_categories_by_name() -> None:
+    sofas = {
+        "id": "cb6d54a5-64c8-5f57-8a65-ad2809c9eec6",
+        "name": "Sofas",
+        "path": "Furniture > Sofas",
+        "depth": 1,
+        "childCount": 4,
+        "facets": [
+            {"name": "category_path.depth_0", "values": ["furniture"]},
+            {"name": "category_path.depth_1", "values": ["sofas"]},
+        ],
+    }
+    route = respx.get(f"{BASE_URL}/taxonomy/categories").mock(
+        return_value=httpx.Response(
+            200,
+            json={
+                "taxonomyVersion": "v4",
+                "parent": None,
+                "categories": [sofas],
+                "total": 4,
+                "nextOffset": 1,
+            },
+        )
+    )
+
+    async with OctogenClient(api_key="key") as client:
+        page = await client.list_taxonomy_categories(q="couch", limit=1)
+
+    params = route.calls.last.request.url.params
+    assert params["q"] == "couch"
+    assert "parent" not in params
+    assert page.categories[0].name == "Sofas"
+
+
+@respx.mock
+async def test_list_taxonomy_colors_returns_families_and_shades() -> None:
+    route = respx.get(f"{BASE_URL}/taxonomy/colors").mock(
+        return_value=httpx.Response(
+            200,
+            json={
+                "facets": [
+                    {"facetName": "color_family", "values": ["blue", "green"]},
+                    {
+                        "facetName": "color",
+                        "values": [{"colorFamily": "blue", "value": "navy"}],
+                    },
+                ]
+            },
+        )
+    )
+
+    async with OctogenClient(api_key="key") as client:
+        colors = await client.list_taxonomy_colors()
+
+    assert str(route.calls.last.request.url) == f"{BASE_URL}/taxonomy/colors"
+    assert isinstance(colors, TaxonomyColors)
+    families, shades = colors.facets
+    assert isinstance(families, TaxonomyColorFamilyFacet)
+    assert families.values == ["blue", "green"]
+    assert isinstance(shades, TaxonomyColorFacet)
+    assert [(v.color_family, v.value) for v in shades.values] == [("blue", "navy")]
 
 
 @respx.mock

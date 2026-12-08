@@ -86,6 +86,12 @@ TaxonomyAttributeValue = _contract.TaxonomyAttributeValue
 TaxonomyAttributeValuePage = _contract.TaxonomyAttributeValuePage
 TaxonomyCategory = _contract.TaxonomyCategory
 TaxonomyCategoryPage = _contract.TaxonomyCategoryPage
+TaxonomyColorFacet = _contract.TaxonomyColorFacet
+TaxonomyColorFamilyFacet = _contract.TaxonomyColorFamilyFacet
+TaxonomyColorShade = _contract.TaxonomyColorShade
+TaxonomyColors = _contract.TaxonomyColors
+ProgrammaticProductSearchPrimaryColor = _contract.ProgrammaticProductSearchPrimaryColor
+ProgrammaticProductSearchTotal = _contract.ProgrammaticProductSearchTotal
 
 
 class _ResponseModel(BaseModel):
@@ -303,11 +309,14 @@ class ProgrammaticProductSearchRequest(_RequestModel):
     catalogs: list[str] | None = Field(default=None, min_length=1, max_length=500)
     #: Store domains, each searching every catalog serving it; not with ``catalogs``.
     stores: list[str] | None = Field(default=None, min_length=1, max_length=20)
-    limit: int = Field(default=50, ge=1, le=100)
+    limit: int = Field(default=50, ge=1, le=300)
     cursor: str | None = None
     relax: bool | None = None
     diversity: bool | None = None
     debug: bool | None = None
+    #: Per-result detail: ``["attributes"]`` adds each result's taxonomy
+    #: attribute values, keyed by attribute handle.
+    include: list[Literal["attributes"]] | None = Field(default=None, max_length=1)
 
     _check_catalog_keys = field_validator("catalogs")(_validate_catalog_keys)
     _check_store_domains = field_validator("stores")(_validate_store_domains)
@@ -927,10 +936,26 @@ class MerchantProductListPage(_ResponseModel):
     next_cursor: str | None = Field(default=None, alias="nextCursor")
 
 
+class ProgrammaticProductSearchItem(MerchantProductListItem):
+    """One ``search_products`` result: a product summary plus search-only detail."""
+
+    #: Taxonomy attribute values keyed by attribute handle, such as
+    #: ``{"material": ["material__suede"]}``. Only with ``include=["attributes"]``.
+    attributes: dict[str, list[str]] | None = None
+    #: Primary photo color, when available on a routed look.
+    primary_color: ProgrammaticProductSearchPrimaryColor | None = Field(
+        default=None, alias="primaryColor"
+    )
+
+
 class ProgrammaticProductSearchPage(MerchantProductListPage):
     """One page of ``search_products`` results."""
 
+    items: list[ProgrammaticProductSearchItem] = Field(default_factory=list)
     request_id: str | None = Field(default=None, alias="requestId")
+    #: How many products match ``effective_query``'s filters and bounds before
+    #: paging: exact when ``relation`` is ``"eq"``, a lower bound when ``"gte"``.
+    total: ProgrammaticProductSearchTotal | None = None
     #: The search that actually ran. Present on every response; servers that
     #: predate it send it only with ``debug=True``.
     effective_query: ProgrammaticProductSearchEffectiveQuery | None = Field(

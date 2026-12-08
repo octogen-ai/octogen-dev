@@ -186,6 +186,7 @@ describe("OctogenClient", () => {
       relax: true,
       diversity: true,
       debug: true,
+      include: ["attributes"],
     });
 
     expect(requestBodyJson(lastCall(calls))).toEqual({
@@ -206,7 +207,35 @@ describe("OctogenClient", () => {
       relax: true,
       diversity: true,
       debug: true,
+      include: ["attributes"],
     });
+  });
+
+  it("returns the match total and each result's attributes", async () => {
+    const { fetchMock } = createFetchMock({
+      items: [
+        {
+          uuid: "11111111-1111-4111-8111-111111111111",
+          productUrl: "https://shop.example/p/1",
+          title: "Suede Loafer",
+          attributes: { material: ["material__suede"] },
+          primaryColor: { hexCode: "#8B5A2B", isccName: "brown" },
+        },
+      ],
+      nextCursor: null,
+      requestId: "3f2c0a52-5d8e-4a57-9a61-0c9f1f7b2d11",
+      total: { relation: "eq", value: 42 },
+    });
+    const client = new OctogenClient({ apiKey: "key", fetch: fetchMock });
+
+    const page = await client.searchProducts({
+      q: "suede loafers",
+      include: ["attributes"],
+    });
+
+    expect(page.total).toEqual({ relation: "eq", value: 42 });
+    expect(page.items[0]?.attributes).toEqual({ material: ["material__suede"] });
+    expect(page.items[0]?.primaryColor?.hexCode).toBe("#8B5A2B");
   });
 
   it("sends relaxable facets with a literal q and relax", async () => {

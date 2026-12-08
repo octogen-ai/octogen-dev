@@ -81,6 +81,7 @@ describe("command coverage of the published operation set", () => {
       "listTaxonomyAttributeValues",
       "listTaxonomyAttributes",
       "listTaxonomyCategories",
+      "listTaxonomyColors",
     ];
     expect([...excluded].sort()).toEqual([
       "addUrlListUrls",
@@ -93,6 +94,7 @@ describe("command coverage of the published operation set", () => {
       "listTaxonomyAttributeValues",
       "listTaxonomyAttributes",
       "listTaxonomyCategories",
+      "listTaxonomyColors",
       "listUrlListUrls",
       "listUrlLists",
       "parseProductAlias",

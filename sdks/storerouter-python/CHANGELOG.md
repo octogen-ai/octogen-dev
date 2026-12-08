@@ -2,6 +2,9 @@
 
 ## 0.2.0 (unreleased)
 
+- `list_taxonomy_colors()` lists the `color_family` and `color` facet values,
+  and `list_taxonomy_categories()` takes `q` to find categories by name; both
+  come from the next `octogen-ai-sdk` release.
 - Requires `octogen-ai-sdk>=0.18.0`.
 - `list_catalogs()` lists the catalogs your key may search, and
   `iter_catalog_pages()` follows `next_cursor` through every page (a plain

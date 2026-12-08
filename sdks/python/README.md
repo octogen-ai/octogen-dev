@@ -113,8 +113,10 @@ if that stops being true — see
 - `list_taxonomy_categories(parent=...)`, `list_taxonomy_attributes(category)`
   and `list_taxonomy_attribute_values(handle)` discover categories, their
   attributes and the attributes' value handles, paged with `offset`/`limit`.
-  A category's `facets` and an attribute's `facet_name` plus value `handle` go
-  back into `search_products` unchanged.
+  `list_taxonomy_categories(q="couch")` finds categories by name instead, best
+  match first. A category's `facets` and an attribute's `facet_name` plus
+  value `handle` go back into `search_products` unchanged.
+  `list_taxonomy_colors()` lists every `color_family` and `color` facet value.
 - `count_product_facets(...)` counts the products `search_products` would
   filter to — by `categories`, `attributes` and `facet_names` — under the same
   `q`, facets, bounds and `catalogs`. `context_facets` (such as the category
@@ -177,6 +179,14 @@ async with OctogenClient(base_url="https://api.storerouter.ai/v1") as client:
         urls=["https://warrenlotas.com/products/black-hoodie"],
     )
     print(result.url_count, [r.code for r in result.rejected])
+```
+
+```python
+async with OctogenClient() as client:
+    # A shopper's words to a category filter: Sofas comes first.
+    found = await client.list_taxonomy_categories(q="couch", limit=1)
+    sofas = found.categories[0]
+    page = await client.search_products(q="velvet", facets=sofas.facets)
 ```
 
 ```python

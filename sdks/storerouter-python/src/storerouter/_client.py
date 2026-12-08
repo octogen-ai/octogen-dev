@@ -397,6 +397,7 @@ class StoreRouter:
 
     # Taxonomy
     list_taxonomy_categories = _Blocking(AsyncStoreRouter.list_taxonomy_categories)
+    list_taxonomy_colors = _Blocking(AsyncStoreRouter.list_taxonomy_colors)
     list_taxonomy_attributes = _Blocking(AsyncStoreRouter.list_taxonomy_attributes)
     list_taxonomy_attribute_values = _Blocking(
         AsyncStoreRouter.list_taxonomy_attribute_values

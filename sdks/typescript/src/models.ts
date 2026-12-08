@@ -217,6 +217,13 @@ export interface SearchProductsParams {
    * {@link ProgrammaticProductSearchPage.effectiveQuery} arrives without it.
    */
   debug?: boolean;
+  /**
+   * Optional per-result detail. `["attributes"]` adds each result's taxonomy
+   * attribute values, keyed by attribute handle, such as
+   * `{ material: ["material__suede"] }`; the same handles and values
+   * `countProductFacets` counts.
+   */
+  include?: readonly "attributes"[];
 }
 
 /** The `POST /v1/products/search` body, under its wire names. */
@@ -239,6 +246,7 @@ export interface ProgrammaticProductSearchRequest {
   relax?: boolean;
   diversity?: boolean;
   debug?: boolean;
+  include?: "attributes"[];
 }
 
 /**
@@ -262,9 +270,34 @@ export type ProgrammaticProductSearchEffectiveQuery =
   components["schemas"]["ProgrammaticProductSearchEffectiveQuery"];
 
 /** One page of `searchProducts` results. */
+/** How many products a search's filters match, before paging. */
+export type ProgrammaticProductSearchTotal =
+  components["schemas"]["ProgrammaticProductSearchTotal"];
+
+/** Primary color estimated from a returned look's photo. */
+export type ProgrammaticProductSearchPrimaryColor =
+  components["schemas"]["ProgrammaticProductSearchPrimaryColor"];
+
+/** One search result: a product summary plus search-only detail. */
+export interface ProgrammaticProductSearchItem extends ProductSummary {
+  /**
+   * Taxonomy attribute values keyed by attribute handle, such as
+   * `{ material: ["material__suede"] }`. Only with `include: ["attributes"]`.
+   */
+  attributes?: Record<string, string[]> | null;
+  /** Primary photo color, when available on a routed look. */
+  primaryColor?: ProgrammaticProductSearchPrimaryColor | null;
+}
+
 export interface ProgrammaticProductSearchPage extends MerchantProductListPage {
+  items: ProgrammaticProductSearchItem[];
   /** Server-generated UUID for this execution, matching `X-Request-ID`. */
   requestId: string;
+  /**
+   * How many products match `effectiveQuery`'s filters and bounds before
+   * paging: exact when `relation` is `eq`, a lower bound when `gte`.
+   */
+  total?: ProgrammaticProductSearchTotal | null;
   /**
    * The search that actually ran. Present on every response; servers that
    * predate it send it only with `debug: true`.
@@ -1089,10 +1122,31 @@ export interface ListTaxonomyCategoriesParams extends TaxonomyPageParams {
   /**
    * A category UUID, a section handle such as `apparel`, or a category path
    * such as `Apparel & Accessories > Clothing` (any letter case). Omit for the
-   * root categories.
+   * root categories. With `q`, only this category's descendants are searched.
    */
   parent?: string;
+  /**
+   * Words that name a category, such as `couch` or `chelsea boots`: returns
+   * the categories they name instead, best match first. Plurals, common
+   * synonyms, British and American spellings and small typos match; words
+   * that name no category are ignored. No match is an empty page, not an
+   * error. 1-200 characters.
+   */
+  q?: string;
 }
+
+/** Every value the `color_family` and `color` search facets accept. */
+export type TaxonomyColors = components["schemas"]["TaxonomyColors"];
+
+/** One color family, such as `blue`, with its shade count. */
+export type TaxonomyColorFamilyFacet =
+  components["schemas"]["TaxonomyColorFamilyFacet"];
+
+/** The shades under the `color` facet. */
+export type TaxonomyColorFacet = components["schemas"]["TaxonomyColorFacet"];
+
+/** One shade, such as `navy`, with its family. */
+export type TaxonomyColorShade = components["schemas"]["TaxonomyColorShade"];
 
 // ── Catalogs (/v1/catalogs) ─────────────────────────────────────────────────
 

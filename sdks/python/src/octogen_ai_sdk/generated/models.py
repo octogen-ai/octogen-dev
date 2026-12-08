@@ -78,7 +78,7 @@ class BrandCatalog(BaseModel):
     product_count: int = Field(
         ...,
         alias="productCount",
-        description="Indexed product groups of this brand in the catalog.",
+        description="Distinct active product URLs of this brand in the catalog.",
         title="Productcount",
     )
 
@@ -365,7 +365,7 @@ class Facet(BaseModel):
     )
     values: list[str] = Field(
         ...,
-        description="Values to match; a product matches when it has ANY of them. Values are canonical lowercase handles and may contain spaces. Taxonomy attribute values may omit the attribute prefix: temple_color=gold means temple_color__gold.",
+        description="Values to match; a product matches when it has ANY of them. Values are canonical lowercase handles and may contain spaces. Taxonomy attribute values may omit the attribute prefix: temple_color=gold means temple_color__gold. color takes one of 150 shade names: aliceblue, antiquewhite, aqua, aquamarine, azure, beige, bisque, black, blanchedalmond, blue, blueviolet, bronze, brown, burlywood, cadetblue, chartreuse, chocolate, coral, cornflowerblue, cornsilk, crimson, cyan, darkblue, darkcyan, darkgoldenrod, darkgray, darkgreen, darkgrey, darkkhaki, darkmagenta, darkolivegreen, darkorange, darkorchid, darkred, darksalmon, darkseagreen, darkslateblue, darkslategray, darkslategrey, darkturquoise, darkviolet, deeppink, deepskyblue, dimgray, dimgrey, dodgerblue, firebrick, floralwhite, forestgreen, fuchsia, gainsboro, ghostwhite, gold, goldenrod, gray, green, greenyellow, grey, honeydew, hotpink, indianred, indigo, ivory, khaki, lavender, lavenderblush, lawngreen, lemonchiffon, lightblue, lightcoral, lightcyan, lightgoldenrodyellow, lightgray, lightgreen, lightgrey, lightpink, lightsalmon, lightseagreen, lightskyblue, lightslategray, lightslategrey, lightsteelblue, lightyellow, lime, limegreen, linen, magenta, maroon, mediumaquamarine, mediumblue, mediumorchid, mediumpurple, mediumseagreen, mediumslateblue, mediumspringgreen, mediumturquoise, mediumvioletred, midnightblue, mintcream, mistyrose, multi, moccasin, navajowhite, navy, oldlace, olive, olivedrab, orange, orangered, orchid, palegoldenrod, palegreen, paleturquoise, palevioletred, papayawhip, peachpuff, peru, pink, plum, powderblue, purple, rebeccapurple, red, rosybrown, royalblue, saddlebrown, salmon, sandybrown, seagreen, seashell, sienna, silver, skyblue, slateblue, slategray, slategrey, snow, springgreen, steelblue, tan, teal, thistle, tomato, turquoise, violet, wheat, white, whitesmoke, yellow, yellowgreen. color_family takes one of 12 families: pink, red, orange, brown, yellow, green, blue, purple, white, gray, black, multicolor. Any other value for these two facets is rejected. GET /v1/taxonomy/colors returns the same values, with each shade's family.",
         title="Values",
     )
 
@@ -397,7 +397,7 @@ class MeKey(BaseModel):
     )
     source: str | None = Field(
         None,
-        description="How the key was created (`ui`, `coding_agent`, `id_jag`, `agent_mirror`, or `ui_session`). **Omitted entirely** — not `null` — while the backing column does not exist yet (agent-onboarding plan Phase 2). Treat an absent field as *unknown*, never as *no source*.",
+        description="How the key was created (`ui`, `coding_agent`, `id_jag`, or `ui_session`). **Omitted entirely** — not `null` — while the backing column does not exist yet (agent-onboarding plan Phase 2). Treat an absent field as *unknown*, never as *no source*.",
         title="Source",
     )
 
@@ -724,7 +724,7 @@ class ProductRetrieveBatchRequest(BaseModel):
     )
     uuids: list[UUID | str] = Field(
         ...,
-        description="Opaque product ID previously returned by Octogen. The scoped product contract accepts pg- and prd-prefixed IDs with canonical UUID suffixes. Organizations on the original contract can still send their legacy UUIDs. Send 1-50 IDs. Results come back in the same order, one per entry, duplicates included. One invalid ID rejects the entire request.",
+        description="Product ID previously returned by Octogen. Scoped retrieve accepts pg- and prd-prefixed IDs with canonical UUID suffixes and bare legacy product UUIDs. Organizations on the original contract use bare UUIDs. Send 1-50 IDs. Results come back in the same order, one per entry, duplicates included. One invalid ID rejects the entire request.",
         title="Uuids",
     )
 
@@ -844,9 +844,11 @@ class ProgrammaticFacetCountsRequest(BaseModel):
         description="Filters a product must not match, as on search.",
         title="Exclude Facets",
     )
-    facet_names: list[Literal["color_family", "category_path.depth_0"]] | None = Field(
+    facet_names: (
+        list[Literal["color_family", "color", "category_path.depth_0"]] | None
+    ) = Field(
         None,
-        description="Facets whose values to count, ignoring your own facet of that name like `attributes`. `category_path.depth_0` counts top-level categories.",
+        description="Facets whose values to count. Like `attributes`, a facet's counts ignore your own facet of that name, so each value shows what selecting it would return. `color_family` counts the 12 families and `color` the 150 shades, both lowercase as you send them. `category_path.depth_0` counts top-level categories. With `color`, every count in the response counts color versions of products, as a `color` search returns them, and a product in several shades counts once under each.",
         title="Facet Names",
     )
     facets: list[Facet] | None = Field(
@@ -872,8 +874,8 @@ class ProgrammaticFacetCountsRequest(BaseModel):
         title="Q",
     )
     value_limit: int | None = Field(
-        100,
-        description="Most values returned per attribute and per facet, by count.",
+        150,
+        description="Most values returned per attribute and per facet, by count. The default returns every `color` shade.",
         title="Value Limit",
     )
 
@@ -1005,7 +1007,7 @@ class ProgrammaticProductLookupRequest(BaseModel):
     match_mode: Literal["strict", "loose"] | None = Field(
         "loose",
         alias="matchMode",
-        description="Index match strictness. strict matches only exact/canonical URLs. loose (default) adds a lowest-priority fallback that ignores path case and query params, so a URL differing from an indexed product only by case (e.g. /Women/ vs /women/) or a non-indexed query param (e.g. Zara's ?v1=) still resolves. It also recognizes structural aliases: Shopify collection-scoped URLs (/collections/<x>/products/<handle>) resolve to the canonical /products/<handle> product. A strict/canonical hit always wins over a loose or alias one.",
+        description="Index match strictness. strict matches only exact/canonical URLs. For organizations on the Looks index, loose (default) also tries a collection-page alias that preserves the URL's selectors. On the legacy index, loose adds a lowest-priority fallback that ignores path case and query params, so a URL differing from an indexed product only by case (e.g. /Women/ vs /women/) or a non-indexed query param (e.g. Zara's ?v1=) still resolves. It also recognizes structural aliases: Shopify collection-scoped URLs (/collections/<x>/products/<handle>) resolve to the canonical /products/<handle> product. A strict/canonical hit always wins over a loose or alias one.",
         title="Matchmode",
     )
     on_demand_cache_policy: Literal["prefer_cache", "refresh"] | None = Field(
@@ -1022,7 +1024,7 @@ class ProgrammaticProductLookupRequest(BaseModel):
     )
     url: str | None = Field(
         None,
-        description="Product URL to look up in the organization's granted catalogs and, when enabled and requested, resolve on demand.",
+        description="Product URL to look up in the organization's granted catalogs and, when enabled and requested, resolve on demand. On the Looks index, one matching Look returns its full prd- detail. Multiple matching Looks from one catalog and parent return the pg- group. Across groups, Lookup returns the group that uniquely owns the matched member URL. An unresolved tie returns HTTP 409.",
         title="Url",
     )
 
@@ -1046,6 +1048,20 @@ class ProgrammaticProductSearchEffectiveFacet(BaseModel):
     values: list[str] = Field(..., title="Values")
 
 
+class ProgrammaticProductSearchPrimaryColor(BaseModel):
+    model_config = ConfigDict(
+        extra="allow",
+        populate_by_name=True,
+    )
+    hex_code: str = Field(..., alias="hexCode", title="Hexcode")
+    iscc_name: str | None = Field(
+        None,
+        alias="isccName",
+        description="ISCC-NBS color name, when available.",
+        title="Isccname",
+    )
+
+
 class ProgrammaticProductSearchRelaxation(BaseModel):
     model_config = ConfigDict(
         extra="allow",
@@ -1067,6 +1083,23 @@ class ProgrammaticProductSearchRelaxation(BaseModel):
         ...,
         description="Stages applied to produce this page; 0 if none.",
         title="Rounds",
+    )
+
+
+class ProgrammaticProductSearchTotal(BaseModel):
+    model_config = ConfigDict(
+        extra="allow",
+        populate_by_name=True,
+    )
+    relation: Literal["eq", "gte"] | str = Field(
+        ...,
+        description="`eq` when `value` is exact, as it is today. `gte` if counting stopped early and `value` is a lower bound; treat it so.",
+        title="Relation",
+    )
+    value: int = Field(
+        ...,
+        description="Matching products: exact when `relation` is `eq`, a lower bound when it is `gte`.",
+        title="Value",
     )
 
 
@@ -1160,7 +1193,7 @@ class SearchFacet(BaseModel):
     )
     values: list[str] = Field(
         ...,
-        description="Values to match; a product matches when it has ANY of them. Values are canonical lowercase handles and may contain spaces. Taxonomy attribute values may omit the attribute prefix: temple_color=gold means temple_color__gold.",
+        description="Values to match; a product matches when it has ANY of them. Values are canonical lowercase handles and may contain spaces. Taxonomy attribute values may omit the attribute prefix: temple_color=gold means temple_color__gold. color takes one of 150 shade names: aliceblue, antiquewhite, aqua, aquamarine, azure, beige, bisque, black, blanchedalmond, blue, blueviolet, bronze, brown, burlywood, cadetblue, chartreuse, chocolate, coral, cornflowerblue, cornsilk, crimson, cyan, darkblue, darkcyan, darkgoldenrod, darkgray, darkgreen, darkgrey, darkkhaki, darkmagenta, darkolivegreen, darkorange, darkorchid, darkred, darksalmon, darkseagreen, darkslateblue, darkslategray, darkslategrey, darkturquoise, darkviolet, deeppink, deepskyblue, dimgray, dimgrey, dodgerblue, firebrick, floralwhite, forestgreen, fuchsia, gainsboro, ghostwhite, gold, goldenrod, gray, green, greenyellow, grey, honeydew, hotpink, indianred, indigo, ivory, khaki, lavender, lavenderblush, lawngreen, lemonchiffon, lightblue, lightcoral, lightcyan, lightgoldenrodyellow, lightgray, lightgreen, lightgrey, lightpink, lightsalmon, lightseagreen, lightskyblue, lightslategray, lightslategrey, lightsteelblue, lightyellow, lime, limegreen, linen, magenta, maroon, mediumaquamarine, mediumblue, mediumorchid, mediumpurple, mediumseagreen, mediumslateblue, mediumspringgreen, mediumturquoise, mediumvioletred, midnightblue, mintcream, mistyrose, multi, moccasin, navajowhite, navy, oldlace, olive, olivedrab, orange, orangered, orchid, palegoldenrod, palegreen, paleturquoise, palevioletred, papayawhip, peachpuff, peru, pink, plum, powderblue, purple, rebeccapurple, red, rosybrown, royalblue, saddlebrown, salmon, sandybrown, seagreen, seashell, sienna, silver, skyblue, slateblue, slategray, slategrey, snow, springgreen, steelblue, tan, teal, thistle, tomato, turquoise, violet, wheat, white, whitesmoke, yellow, yellowgreen. color_family takes one of 12 families: pink, red, orange, brown, yellow, green, blue, purple, white, gray, black, multicolor. Any other value for these two facets is rejected. GET /v1/taxonomy/colors returns the same values, with each shade's family.",
         title="Values",
     )
 
@@ -1263,10 +1296,12 @@ class StoreProfileProvenance(BaseModel):
         extra="forbid",
         populate_by_name=True,
     )
-    counting_unit: str = Field(
+    counting_unit: (
+        Literal["indexed_product", "active_public_catalog_product_url"] | str
+    ) = Field(
         ...,
         alias="countingUnit",
-        description="One source product document; not necessarily a distinct style.",
+        description="indexed_product counts one indexed product document. active_public_catalog_product_url counts each distinct active, unarchived product URL once within its eligible public catalog.",
         title="Countingunit",
     )
     observed_at: AwareDatetime = Field(
@@ -1415,7 +1450,7 @@ class TaxonomyCategoryPage(BaseModel):
         title="Nextoffset",
     )
     parent: TaxonomyCategory | None = Field(
-        ..., description="The requested parent category; null when listing roots."
+        ..., description="The requested parent category; null without `parent`."
     )
     taxonomy_version: str = Field(
         ...,
@@ -1424,7 +1459,45 @@ class TaxonomyCategoryPage(BaseModel):
         title="Taxonomyversion",
     )
     total: int = Field(
-        ..., description="Number of children across all pages.", title="Total"
+        ...,
+        description="Number of categories across all pages: children, or with `q`, matches.",
+        title="Total",
+    )
+
+
+class TaxonomyColorFamilyFacet(BaseModel):
+    model_config = ConfigDict(
+        extra="allow",
+        populate_by_name=True,
+    )
+    facet_name: Literal["color_family"] = Field(
+        ...,
+        alias="facetName",
+        description="Send these values under this facet name in search `facets`.",
+        title="Facetname",
+    )
+    values: list[str] = Field(
+        ...,
+        description="Every accepted color family, lowercase, such as `green`.",
+        title="Values",
+    )
+
+
+class TaxonomyColorShade(BaseModel):
+    model_config = ConfigDict(
+        extra="allow",
+        populate_by_name=True,
+    )
+    color_family: str = Field(
+        ...,
+        alias="colorFamily",
+        description="The shade's `color_family` value, lowercase, such as `green`. Filtering on the family also matches every shade in it.",
+        title="Colorfamily",
+    )
+    value: str = Field(
+        ...,
+        description="The shade to send in a `color` facet, such as `darkseagreen`.",
+        title="Value",
     )
 
 
@@ -2077,6 +2150,18 @@ class ProgrammaticAttributeCounts(BaseModel):
     handle: str = Field(
         ..., description="The attribute handle you sent.", title="Handle"
     )
+    product_count: int | None = Field(
+        0,
+        alias="productCount",
+        description="Products these values were counted among: those matching the filters and `context_facets`, without your own facet on this attribute. Equals `contextTotal` unless you filter on it.",
+        title="Productcount",
+    )
+    products_with_value: int | None = Field(
+        0,
+        alias="productsWithValue",
+        description="Of `productCount`, products recording at least one value for this attribute. The rest record none, so a filter on any of its values excludes them.",
+        title="Productswithvalue",
+    )
     values: list[ProgrammaticFacetValueCount] = Field(
         ...,
         description="Values with at least one product, most products first.",
@@ -2339,6 +2424,157 @@ class ProgrammaticProductSearchEffectiveQuery(BaseModel):
     )
 
 
+class ProgrammaticProductSearchItem(BaseModel):
+    model_config = ConfigDict(
+        extra="allow",
+        populate_by_name=True,
+    )
+    attributes: dict[str, list[str]] | None = Field(
+        None,
+        description='Taxonomy attribute values, only with `include: ["attributes"]`. Keys are attribute handles (facet-counts `attributes[].handle`) and values are value handles (facet-counts `attributes[].values[].value`), e.g. `{"material": ["material__suede"]}`. Only attributes with values appear; `{}` when the product has none.',
+        title="Attributes",
+    )
+    available_options: ProductAvailableOptions | None = Field(
+        None,
+        alias="availableOptions",
+        description="Merchant option values and look links. Required for scoped results.",
+    )
+    brand: BrandView | None = None
+    catalog_display_name: str | None = Field(
+        None,
+        alias="catalogDisplayName",
+        description="Display name of the catalog that supplied it.",
+        title="Catalogdisplayname",
+    )
+    catalog_key: str | None = Field(
+        None,
+        alias="catalogKey",
+        description="Catalog that supplied this product. Present for search/list results so cross-catalog searches can link back to the correct catalog.",
+        title="Catalogkey",
+    )
+    category_path: list[str] | None = Field(
+        None,
+        alias="categoryPath",
+        description="Taxonomy category path, root first, in the names the `category_path.depth_N` facets accept.",
+        title="Categorypath",
+    )
+    colors: list[str] | None = Field(
+        None,
+        description="Product-family color labels; the linked variant may differ.",
+        title="Colors",
+    )
+    currency: str | None = Field(
+        None,
+        description="ISO 4217 currency of the prices; null when unknown or mixed.",
+        title="Currency",
+    )
+    current_price: float | None = Field(
+        None, alias="currentPrice", title="Currentprice"
+    )
+    display_match_score: int | None = Field(
+        None,
+        alias="displayMatchScore",
+        description="User-facing match score normalized for the current result set. This is intended for display only and is not comparable across queries.",
+        title="Displaymatchscore",
+    )
+    gender: Literal["male", "female", "unisex"] | str | None = Field(
+        None, description="Target gender; null when unknown or when several are listed."
+    )
+    hex_code: str | None = Field(
+        None,
+        alias="hexCode",
+        description="Indexed swatch hex of the returned look, as in retrieve's `colors[].hexCode`. Present when available on a routed look.",
+        title="Hexcode",
+    )
+    image_url: str | None = Field(
+        None,
+        alias="imageUrl",
+        description="Deprecated: primary image CDN URL, kept populated during migration. Read primaryImage instead.",
+        title="Imageurl",
+    )
+    images: list[MerchantProductImageMetadataView] | None = Field([], title="Images")
+    in_stock: bool | None = Field(
+        None,
+        alias="inStock",
+        description="Aggregate availability for the returned group or selection; null when unknown. Individual units can have different availability.",
+        title="Instock",
+    )
+    is_active: bool | None = Field(True, alias="isActive", title="Isactive")
+    original_price: float | None = Field(
+        None, alias="originalPrice", title="Originalprice"
+    )
+    price_range: ProductPriceRange | None = Field(
+        None,
+        alias="priceRange",
+        description="Known current prices in scope. Explicitly null on scoped results when unknown.",
+    )
+    primary_color: ProgrammaticProductSearchPrimaryColor | None = Field(
+        None,
+        alias="primaryColor",
+        description="Primary photo color, when available on a routed look.",
+    )
+    primary_image: MerchantProductImageMetadataView | None = Field(
+        None,
+        alias="primaryImage",
+        description="The product's display image with full metadata. Its url is the merchant source URL; cdnUrl carries the hosted copy when one exists.",
+    )
+    product_group_uuid: str | None = Field(
+        None,
+        alias="productGroupUuid",
+        description="Parent pg-prefixed ID. Required for scoped results and equal to uuid on a group.",
+        title="Productgroupuuid",
+    )
+    product_url: str = Field(..., alias="productUrl", title="Producturl")
+    rating: RatingView | None = None
+    raw_score: float | None = Field(
+        None,
+        alias="rawScore",
+        description="Raw Elasticsearch score for the source hit. Useful for debugging; not normalized across queries or strategies.",
+        title="Rawscore",
+    )
+    selected_options: dict[str, str] | None = Field(
+        None,
+        alias="selectedOptions",
+        description="Fixed merchant option values. Required for scoped results and empty on a group.",
+        title="Selectedoptions",
+    )
+    sizes: list[str] | None = Field(
+        None, description="Product-family size labels.", title="Sizes"
+    )
+    title: str | None = Field(None, title="Title")
+    updated_at: AwareDatetime | None = Field(None, alias="updatedAt", title="Updatedat")
+    uuid: str = Field(..., title="Uuid")
+
+
+class ProgrammaticProductSearchPage(BaseModel):
+    model_config = ConfigDict(
+        extra="allow",
+        populate_by_name=True,
+    )
+    effective_query: ProgrammaticProductSearchEffectiveQuery = Field(
+        ...,
+        alias="effectiveQuery",
+        description="The text, filters and bounds that actually ran, with each facet's origin. Present on every response, with or without `debug`.",
+    )
+    items: list[ProgrammaticProductSearchItem] | None = Field([], title="Items")
+    next_cursor: str | None = Field(
+        None,
+        alias="nextCursor",
+        description="Opaque cursor for the next page; pass it back verbatim as `cursor` with the same request body. Null when no further page is available. With diversity off, text or brand-similarity searches continue in relevance order within a bounded retrieval window; filter-only browsing uses quality-score order. Pages rerun retrieval rather than reading a frozen snapshot. Products can repeat with `diversity: true` or catalog changes between requests, so de-duplicate by `uuid` when concatenating pages.",
+        title="Nextcursor",
+    )
+    request_id: str = Field(
+        ...,
+        alias="requestId",
+        description="Server-generated UUID for this execution, matching X-Request-ID. A new invocation or page gets a fresh ID even when the caller reuses X-Request-ID.",
+        title="Requestid",
+    )
+    total: ProgrammaticProductSearchTotal | None = Field(
+        None,
+        description="How many products match `effectiveQuery`'s filters and bounds, in the searched scope, before paging. The same on every page of a search, give or take catalog changes between requests. Counts what items are: product groups, or colour versions of products when a colour facet ran. Free text and `similar_to_brands` rank products and never narrow them, so they leave `total` unchanged; a ranked search pages through a bounded window of the most relevant, so its pages can end before `total`. With `relax`, counts the stage that produced the page. `diversity` reorders and trims page 1 only and is not reflected. Null when the count is unavailable, as when a colour understood from `q` as an estimated shade is matched by colour distance rather than an indexed value.",
+    )
+
+
 class ProgrammaticProductSearchRequest(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
@@ -2388,6 +2624,11 @@ class ProgrammaticProductSearchRequest(BaseModel):
         None,
         description='Category path, root first, to search when understanding finds no category in `q`, e.g. `["apparel & accessories", "clothing"]`. Each entry is a category name as the `category_path.depth_N` facets accept it, and the path must exist in the taxonomy. Not applied when the understood query has a `category_path.depth_0` facet or `facets` has any `category_path` facet. Applied levels are reported in `effectiveQuery` as `generated`, so `relax` can drop them and `omit_generated_facets` can remove them. Requires `q` with `understand: true`.',
         title="Fallback Category",
+    )
+    include: list[str] | None = Field(
+        None,
+        description="Optional item fields to add to each result. `attributes` adds each item's taxonomy attribute values, keyed and spelled as `POST /products/facet-counts` reports them. Omit for the default item fields.",
+        title="Include",
     )
     limit: int | None = Field(
         50, description="Maximum results per page.", title="Limit"
@@ -2509,7 +2750,7 @@ class StoreProfileDistribution(BaseModel):
     population_count: int = Field(
         ...,
         alias="populationCount",
-        description="Denominator for value shares.",
+        description="Full scope productCount, including products missing this field.",
         title="Populationcount",
     )
     source: Literal["product", "enrichment", "brands"] | str = Field(
@@ -2551,6 +2792,34 @@ class TaxonomyAttributePage(BaseModel):
     )
 
 
+class TaxonomyColorFacet(BaseModel):
+    model_config = ConfigDict(
+        extra="allow",
+        populate_by_name=True,
+    )
+    facet_name: Literal["color"] = Field(
+        ...,
+        alias="facetName",
+        description="Send these values under this facet name in search `facets`.",
+        title="Facetname",
+    )
+    values: list[TaxonomyColorShade] = Field(
+        ..., description="Every accepted shade, each with its family.", title="Values"
+    )
+
+
+class TaxonomyColors(BaseModel):
+    model_config = ConfigDict(
+        extra="allow",
+        populate_by_name=True,
+    )
+    facets: list[TaxonomyColorFamilyFacet | TaxonomyColorFacet] = Field(
+        ...,
+        description="One entry per color facet. Send `facetName` with any of its values unchanged in `POST /products/search` `facets`.",
+        title="Facets",
+    )
+
+
 class BrandCoverageResponse(BaseModel):
     model_config = ConfigDict(
         extra="allow",
@@ -2582,7 +2851,7 @@ class BrandCoverageResponse(BaseModel):
     )
     catalogs: list[BrandCatalog] = Field(
         ...,
-        description="Catalogs carrying the brand, most products first. Empty when no indexed product carries the brand. With `catalog`, at most that catalog.",
+        description="Catalogs carrying the brand, most products first. Empty when no active product URL carries the brand. With `catalog`, at most that catalog.",
         title="Catalogs",
     )
     catalogs_truncated: bool = Field(
@@ -2624,7 +2893,8 @@ class BrandCoverageResponse(BaseModel):
         title="Origincountry",
     )
     price: PriceDistribution | None = Field(
-        None, description="Current-price histogram; null when nothing is priced."
+        None,
+        description="Current-price histogram, available when one currency is observed.",
     )
     price_tier: str | None = Field(
         None,
@@ -2635,7 +2905,7 @@ class BrandCoverageResponse(BaseModel):
     product_count: int = Field(
         ...,
         alias="productCount",
-        description="Indexed product groups of the brand across catalogs, or within the requested `catalog` when one is given.",
+        description="Active product URLs of the brand across catalogs, or within the requested `catalog` when one is given.",
         title="Productcount",
     )
     target_audience: str | None = Field(
@@ -2861,7 +3131,7 @@ class MerchantProductView(BaseModel):
     selected_options: dict[str, str] | None = Field(
         None,
         alias="selectedOptions",
-        description="Fixed merchant option values. Null when scope is unknown.",
+        description="Fixed merchant option values. Empty for a group or page-only Look. Null when scope is unknown.",
         title="Selectedoptions",
     )
     sizes: list[str] | None = Field([], title="Sizes")
@@ -2905,7 +3175,7 @@ class ProductRetrieveResult(BaseModel):
     requested_uuid: str = Field(
         ...,
         alias="requestedUuid",
-        description="The id the caller sent, echoed.",
+        description="The requested ID after parsing. Bare UUIDs use canonical UUID text.",
         title="Requesteduuid",
     )
     source_base_url: str | None = Field(
@@ -2914,7 +3184,7 @@ class ProductRetrieveResult(BaseModel):
     status: Literal["found", "not_found"] | str = Field(..., title="Status")
     uuid: str | None = Field(
         None,
-        description="The product's uuid, the same id as requestedUuid. Absent when not_found.",
+        description="The canonical product ID, also returned in product.uuid. A bare legacy UUID can resolve to a different ID. Null when not_found.",
         title="Uuid",
     )
 
@@ -2940,6 +3210,12 @@ class ProgrammaticFacetCountsResponse(BaseModel):
         ...,
         description="One count per requested category, in request order.",
         title="Categories",
+    )
+    context_total: int | None = Field(
+        None,
+        alias="contextTotal",
+        description="Products matching the filters and `context_facets` together: the set attribute and facet value counts describe, before each drops your own facet of the name it counts. Null when nothing but categories was counted.",
+        title="Contexttotal",
     )
     effective_query: ProgrammaticProductSearchEffectiveQuery = Field(
         ...,
@@ -3048,31 +3324,6 @@ class ProgrammaticProductLookupResponse(BaseModel):
     )
 
 
-class ProgrammaticProductSearchPage(BaseModel):
-    model_config = ConfigDict(
-        extra="allow",
-        populate_by_name=True,
-    )
-    effective_query: ProgrammaticProductSearchEffectiveQuery = Field(
-        ...,
-        alias="effectiveQuery",
-        description="The text, filters and bounds that actually ran, with each facet's origin. Present on every response, with or without `debug`.",
-    )
-    items: list[MerchantProductListItem] | None = Field([], title="Items")
-    next_cursor: str | None = Field(
-        None,
-        alias="nextCursor",
-        description="Opaque cursor for the next page; pass it back verbatim as `cursor` with the same request body. Null when no further page is available. With diversity off, text or brand-similarity searches continue in relevance order within a bounded retrieval window; filter-only browsing uses quality-score order. Pages rerun retrieval rather than reading a frozen snapshot. Products can repeat with `diversity: true` or catalog changes between requests, so de-duplicate by `uuid` when concatenating pages.",
-        title="Nextcursor",
-    )
-    request_id: str = Field(
-        ...,
-        alias="requestId",
-        description="Server-generated UUID for this execution, matching X-Request-ID. A new invocation or page gets a fresh ID even when the caller reuses X-Request-ID.",
-        title="Requestid",
-    )
-
-
 class StoreAssortmentProfile(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
@@ -3082,7 +3333,7 @@ class StoreAssortmentProfile(BaseModel):
     product_count: int = Field(
         ...,
         alias="productCount",
-        description="Observed indexed products in this scope.",
+        description="Number of products in this scope, in provenance.countingUnit.",
         title="Productcount",
     )
     summary: str = Field(
@@ -3106,7 +3357,7 @@ class StoreDepartmentProfile(BaseModel):
     product_count: int = Field(
         ...,
         alias="productCount",
-        description="Observed indexed products in this scope.",
+        description="Number of products in this scope, in provenance.countingUnit.",
         title="Productcount",
     )
     summary: str = Field(
@@ -3297,12 +3548,13 @@ class StoreCatalogCoverage(BaseModel):
         title="Fields",
     )
     price: PriceDistribution | None = Field(
-        None, description="Current-price histogram; null when nothing is priced."
+        None,
+        description="Current-price histogram, available when one currency is observed.",
     )
     product_count: int = Field(
         ...,
         alias="productCount",
-        description="Indexed product groups in the catalog.",
+        description="Distinct active product URLs in the catalog.",
         title="Productcount",
     )
     profile: StoreProfile | None = Field(

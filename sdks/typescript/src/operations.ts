@@ -46,6 +46,7 @@ export const OPERATIONS = {
   },
   listTaxonomyAttributes: { method: "GET", path: "/taxonomy/attributes" },
   listTaxonomyCategories: { method: "GET", path: "/taxonomy/categories" },
+  listTaxonomyColors: { method: "GET", path: "/taxonomy/colors" },
   listUrlListUrls: { method: "GET", path: "/coverage/url-lists/{urlListId}/urls" },
   listUrlLists: { method: "GET", path: "/coverage/url-lists" },
   lookupProduct: { method: "POST", path: "/products/lookup" },
