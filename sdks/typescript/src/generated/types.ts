@@ -21,7 +21,7 @@ export interface paths {
          *     brand's domain identifies its website, not an indexed store or seller.
          *     Navigation facets describe its recorded assortment; they do not guarantee
          *     inventory within the customer's catalog scope. See `/coverage` separately
-         *     for the cached product coverage snapshot.
+         *     for the published product coverage snapshot.
          */
         get: operations["getBrandDetails"];
         put?: never;
@@ -50,8 +50,8 @@ export interface paths {
          *     ``GET /v1/stores/{domain}`` for a store's own coverage. The domain is the brand website,
          *     not a promise that a store or seller is indexed. Pass ``catalog`` for the
          *     same snapshot within one of those catalogs, such as the brand's category
-         *     mix and prices at one retailer. Unbilled; snapshots are cached per brand
-         *     (and per brand and catalog) for about a day.
+         *     mix and prices at one retailer. The coverage is published as a snapshot.
+         *     This endpoint is unbilled.
          */
         get: operations["getBrandCoverage"];
         put?: never;
@@ -510,7 +510,7 @@ export interface paths {
         put?: never;
         /**
          * Retrieve products by id (batch)
-         * @description Batch form of `GET /products/retrieve/{uuid}` for 1-50 ids. Returns one result per requested id, in request order: `found` with the product, or `not_found`. Index-only, like the single form. Every id counts toward the organization's daily retrieve item ceiling.
+         * @description Index-only batch form of `GET /products/retrieve/{uuid}` for 1-50 IDs. With scoped retrieve, a batch can mix bare legacy UUIDs with `pg-` and `prd-` IDs. Each entry returns `found` with canonical product detail or `not_found`. Results preserve request order and repeated entries. Every entry counts toward the organization's daily retrieve item ceiling.
          */
         post: operations["retrieveProducts"];
         delete?: never;
@@ -528,7 +528,7 @@ export interface paths {
         };
         /**
          * Retrieve a product by id
-         * @description Return a product Octogen already gave you an id for (from search, lookup, or an earlier retrieve). Index-only: nothing is fetched from the merchant, so a miss is final. Send the product's current `uuid`; an older id is not found. Unlike lookup, an inactive product is returned with `isActive: false` and `lastDeactivatedAt`, so you can tell a product that is gone from one you cannot see. Use `POST /products/search` to find products and `POST /products/lookup` to resolve a URL. Responses carry a weak `ETag`; send `If-None-Match` to revalidate (304).
+         * @description Return indexed product detail for an ID from search, lookup, or an earlier retrieve. With scoped retrieve, a bare legacy UUID resolves to a single authorized selected product (`prd-`) or the complete canonical group (`pg-`) when several authorized looks share one catalog and parent. Send the returned `uuid` to retrieve the same canonical scope. An unresolved ID returns 404. A retained inactive product is returned with `isActive: false` and `lastDeactivatedAt`. Use `POST /products/search` to find products and `POST /products/lookup` to resolve a URL. Responses carry a weak `ETag`; send `If-None-Match` to revalidate (304).
          */
         get: operations["retrieveProduct"];
         put?: never;
@@ -582,9 +582,9 @@ export interface paths {
          * @description Inspect every catalog serving a covered store domain.
          *
          *     ``domain`` is a bare host (not a URL), lowercased with a leading ``www.``
-         *     removed. A domain is covered only by catalogs with at least one indexed
-         *     product; a domain without one is ``404 domain_not_covered``.
-         *     Unbilled; coverage snapshots are cached per catalog for about a day.
+         *     removed. A domain is covered when at least one catalog has an active
+         *     product URL in the published snapshot. Otherwise it returns
+         *     ``404 domain_not_covered``. This endpoint is unbilled.
          *     Profiles are read from published artifacts and checked against live catalog
          *     eligibility. Missing, revoked, expired, or unavailable profiles are null.
          *     Empty profiles retain their zero-product evidence. Observation timestamps
@@ -700,9 +700,29 @@ export interface paths {
         };
         /**
          * List taxonomy categories
-         * @description Without `parent`, the root categories; with it, that category's direct children. Each category carries the search `facets` that select it. Definitions only: a category listed here may hold no products.
+         * @description Without `parent`, the root categories; with it, that category's direct children. With `q`, the categories those words name instead, best match first, such as `Sofas` for `couch` or `Overcoats` for `men's cashmere overcoat`; with `q` and `parent` together, only `parent`'s descendants are searched. A `q` that names no category returns an empty list. Each category carries the search `facets` that select it. Definitions only: a category listed here may hold no products.
          */
         get: operations["listTaxonomyCategories"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/taxonomy/colors": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List color facet values
+         * @description Every value the `color_family` and `color` search facets accept: 12 lowercase families, and 150 shade names, each with its family. Send them unchanged, such as `{"name": "color", "values": ["navy"]}`; any other value for these facets is a 422. Definitions only: a value listed here may match no product. `attribute_facets.color` is a separate taxonomy filter for categories that carry a Color attribute; its values, such as `color__navy` and `color__clear`, are listed at `GET /taxonomy/attributes/color/values`.
+         */
+        get: operations["listTaxonomyColors"];
         put?: never;
         post?: never;
         delete?: never;
@@ -808,7 +828,7 @@ export interface components {
             hosts: string[];
             /**
              * Productcount
-             * @description Indexed product groups of this brand in the catalog.
+             * @description Distinct active product URLs of this brand in the catalog.
              */
             productCount: number;
         };
@@ -816,8 +836,8 @@ export interface components {
          * BrandCoverageResponse
          * @description Brand metadata plus coverage of the brand's products across catalogs.
          *
-         *     Counts are approximate (Elasticsearch aggregations) and refreshed about
-         *     daily. The same product sold by several stores is counted once per catalog.
+         *     Counts are from the published Coverage snapshot. An active product URL is
+         *     counted once per catalog.
          */
         BrandCoverageResponse: {
             /**
@@ -842,7 +862,7 @@ export interface components {
             brandUuid: string;
             /**
              * Catalogs
-             * @description Catalogs carrying the brand, most products first. Empty when no indexed product carries the brand. With `catalog`, at most that catalog.
+             * @description Catalogs carrying the brand, most products first. Empty when no active product URL carries the brand. With `catalog`, at most that catalog.
              */
             catalogs: components["schemas"]["BrandCatalog"][];
             /**
@@ -880,7 +900,7 @@ export interface components {
              * @description Country of origin for the brand.
              */
             originCountry?: string | null;
-            /** @description Current-price histogram; null when nothing is priced. */
+            /** @description Current-price histogram, available when one currency is observed. */
             price?: components["schemas"]["PriceDistribution"] | null;
             /**
              * Pricetier
@@ -889,7 +909,7 @@ export interface components {
             priceTier?: string | null;
             /**
              * Productcount
-             * @description Indexed product groups of the brand across catalogs, or within the requested `catalog` when one is given.
+             * @description Active product URLs of the brand across catalogs, or within the requested `catalog` when one is given.
              */
             productCount: number;
             /**
@@ -1527,7 +1547,7 @@ export interface components {
             name: string;
             /**
              * Values
-             * @description Values to match; a product matches when it has ANY of them. Values are canonical lowercase handles and may contain spaces. Taxonomy attribute values may omit the attribute prefix: temple_color=gold means temple_color__gold.
+             * @description Values to match; a product matches when it has ANY of them. Values are canonical lowercase handles and may contain spaces. Taxonomy attribute values may omit the attribute prefix: temple_color=gold means temple_color__gold. color takes one of 150 shade names: aliceblue, antiquewhite, aqua, aquamarine, azure, beige, bisque, black, blanchedalmond, blue, blueviolet, bronze, brown, burlywood, cadetblue, chartreuse, chocolate, coral, cornflowerblue, cornsilk, crimson, cyan, darkblue, darkcyan, darkgoldenrod, darkgray, darkgreen, darkgrey, darkkhaki, darkmagenta, darkolivegreen, darkorange, darkorchid, darkred, darksalmon, darkseagreen, darkslateblue, darkslategray, darkslategrey, darkturquoise, darkviolet, deeppink, deepskyblue, dimgray, dimgrey, dodgerblue, firebrick, floralwhite, forestgreen, fuchsia, gainsboro, ghostwhite, gold, goldenrod, gray, green, greenyellow, grey, honeydew, hotpink, indianred, indigo, ivory, khaki, lavender, lavenderblush, lawngreen, lemonchiffon, lightblue, lightcoral, lightcyan, lightgoldenrodyellow, lightgray, lightgreen, lightgrey, lightpink, lightsalmon, lightseagreen, lightskyblue, lightslategray, lightslategrey, lightsteelblue, lightyellow, lime, limegreen, linen, magenta, maroon, mediumaquamarine, mediumblue, mediumorchid, mediumpurple, mediumseagreen, mediumslateblue, mediumspringgreen, mediumturquoise, mediumvioletred, midnightblue, mintcream, mistyrose, multi, moccasin, navajowhite, navy, oldlace, olive, olivedrab, orange, orangered, orchid, palegoldenrod, palegreen, paleturquoise, palevioletred, papayawhip, peachpuff, peru, pink, plum, powderblue, purple, rebeccapurple, red, rosybrown, royalblue, saddlebrown, salmon, sandybrown, seagreen, seashell, sienna, silver, skyblue, slateblue, slategray, slategrey, snow, springgreen, steelblue, tan, teal, thistle, tomato, turquoise, violet, wheat, white, whitesmoke, yellow, yellowgreen. color_family takes one of 12 families: pink, red, orange, brown, yellow, green, blue, purple, white, gray, black, multicolor. Any other value for these two facets is rejected. GET /v1/taxonomy/colors returns the same values, with each shade's family.
              */
             values: string[];
         };
@@ -1567,7 +1587,7 @@ export interface components {
             prefix?: string | null;
             /**
              * Source
-             * @description How the key was created (`ui`, `coding_agent`, `id_jag`, `agent_mirror`, or `ui_session`). **Omitted entirely** — not `null` — while the backing column does not exist yet (agent-onboarding plan Phase 2). Treat an absent field as *unknown*, never as *no source*.
+             * @description How the key was created (`ui`, `coding_agent`, `id_jag`, or `ui_session`). **Omitted entirely** — not `null` — while the backing column does not exist yet (agent-onboarding plan Phase 2). Treat an absent field as *unknown*, never as *no source*.
              */
             source?: string | null;
         };
@@ -1969,7 +1989,7 @@ export interface components {
             reviews: components["schemas"]["ReviewView"][];
             /**
              * Selectedoptions
-             * @description Fixed merchant option values. Null when scope is unknown.
+             * @description Fixed merchant option values. Empty for a group or page-only Look. Null when scope is unknown.
              */
             selectedOptions?: {
                 [key: string]: string;
@@ -2113,10 +2133,9 @@ export interface components {
         };
         /**
          * PriceDistribution
-         * @description Current-price histogram of a catalog's priced products.
+         * @description Current-price histogram for the scope's one observed currency.
          *
-         *     Prices are in the catalog's listing currency (usually USD). Buckets span
-         *     roughly the 1st to 95th percentile so a long tail cannot flatten the
+         *     Buckets span roughly the 1st to 95th percentile so a long tail cannot flatten the
          *     chart; products outside that span are counted in ``below``/``above``.
          */
         PriceDistribution: {
@@ -2374,7 +2393,7 @@ export interface components {
         ProductRetrieveBatchRequest: {
             /**
              * Uuids
-             * @description Opaque product ID previously returned by Octogen. The scoped product contract accepts pg- and prd-prefixed IDs with canonical UUID suffixes. Organizations on the original contract can still send their legacy UUIDs. Send 1-50 IDs. Results come back in the same order, one per entry, duplicates included. One invalid ID rejects the entire request.
+             * @description Product ID previously returned by Octogen. Scoped retrieve accepts pg- and prd-prefixed IDs with canonical UUID suffixes and bare legacy product UUIDs. Organizations on the original contract use bare UUIDs. Send 1-50 IDs. Results come back in the same order, one per entry, duplicates included. One invalid ID rejects the entire request.
              */
             uuids: (string)[];
         };
@@ -2388,11 +2407,10 @@ export interface components {
         };
         /**
          * ProductRetrieveResult
-         * @description One retrieved product id: the indexed product, or ``not_found``.
+         * @description One result for a requested product ID.
          *
-         *     ``not_found`` covers an unknown id, an id whose product left the index,
-         *     and an id outside the caller's catalog access; the three are deliberately
-         *     indistinguishable.
+         *     ``not_found`` covers missing products, products outside catalog access,
+         *     and legacy UUIDs with no unambiguous public product.
          */
         ProductRetrieveResult: {
             /** Catalogdisplayname */
@@ -2412,7 +2430,7 @@ export interface components {
             product?: components["schemas"]["MerchantProductView"] | null;
             /**
              * Requesteduuid
-             * @description The id the caller sent, echoed.
+             * @description The requested ID after parsing. Bare UUIDs use canonical UUID text.
              */
             requestedUuid: string;
             /** Sourcebaseurl */
@@ -2424,7 +2442,7 @@ export interface components {
             status: "found" | "not_found";
             /**
              * Uuid
-             * @description The product's uuid, the same id as requestedUuid. Absent when not_found.
+             * @description The canonical product ID, also returned in product.uuid. A bare legacy UUID can resolve to a different ID. Null when not_found.
              */
             uuid?: string | null;
         };
@@ -2450,6 +2468,18 @@ export interface components {
              * @description The attribute handle you sent.
              */
             handle: string;
+            /**
+             * Productcount
+             * @description Products these values were counted among: those matching the filters and `context_facets`, without your own facet on this attribute. Equals `contextTotal` unless you filter on it.
+             * @default 0
+             */
+            productCount: number;
+            /**
+             * Productswithvalue
+             * @description Of `productCount`, products recording at least one value for this attribute. The rest record none, so a filter on any of its values excludes them.
+             * @default 0
+             */
+            productsWithValue: number;
             /**
              * Values
              * @description Values with at least one product, most products first.
@@ -2621,9 +2651,9 @@ export interface components {
             exclude_facets?: components["schemas"]["Facet"][] | null;
             /**
              * Facet Names
-             * @description Facets whose values to count, ignoring your own facet of that name like `attributes`. `category_path.depth_0` counts top-level categories.
+             * @description Facets whose values to count. Like `attributes`, a facet's counts ignore your own facet of that name, so each value shows what selecting it would return. `color_family` counts the 12 families and `color` the 150 shades, both lowercase as you send them. `category_path.depth_0` counts top-level categories. With `color`, every count in the response counts color versions of products, as a `color` search returns them, and a product in several shades counts once under each.
              */
-            facet_names?: ("color_family" | "category_path.depth_0")[];
+            facet_names?: ("color_family" | "color" | "category_path.depth_0")[];
             /**
              * Facets
              * @description Filters a product must match, as on search. A facet you send replaces any understood facet of the same name. Each name at most once.
@@ -2650,8 +2680,8 @@ export interface components {
             q?: string | null;
             /**
              * Value Limit
-             * @description Most values returned per attribute and per facet, by count.
-             * @default 100
+             * @description Most values returned per attribute and per facet, by count. The default returns every `color` shade.
+             * @default 150
              */
             value_limit: number;
         };
@@ -2670,6 +2700,11 @@ export interface components {
              * @description One count per requested category, in request order.
              */
             categories: components["schemas"]["ProgrammaticCategoryCount"][];
+            /**
+             * Contexttotal
+             * @description Products matching the filters and `context_facets` together: the set attribute and facet value counts describe, before each drops your own facet of the name it counts. Null when nothing but categories was counted.
+             */
+            contextTotal?: number | null;
             /** @description The filters and bounds the counts applied, with each facet's origin, as search reports them. */
             effectiveQuery: components["schemas"]["ProgrammaticProductSearchEffectiveQuery"];
             /**
@@ -2965,7 +3000,7 @@ export interface components {
             format: "json" | "md" | "markdown";
             /**
              * Matchmode
-             * @description Index match strictness. strict matches only exact/canonical URLs. loose (default) adds a lowest-priority fallback that ignores path case and query params, so a URL differing from an indexed product only by case (e.g. /Women/ vs /women/) or a non-indexed query param (e.g. Zara's ?v1=) still resolves. It also recognizes structural aliases: Shopify collection-scoped URLs (/collections/<x>/products/<handle>) resolve to the canonical /products/<handle> product. A strict/canonical hit always wins over a loose or alias one.
+             * @description Index match strictness. strict matches only exact/canonical URLs. For organizations on the Looks index, loose (default) also tries a collection-page alias that preserves the URL's selectors. On the legacy index, loose adds a lowest-priority fallback that ignores path case and query params, so a URL differing from an indexed product only by case (e.g. /Women/ vs /women/) or a non-indexed query param (e.g. Zara's ?v1=) still resolves. It also recognizes structural aliases: Shopify collection-scoped URLs (/collections/<x>/products/<handle>) resolve to the canonical /products/<handle> product. A strict/canonical hit always wins over a loose or alias one.
              * @default loose
              * @enum {string}
              */
@@ -2984,7 +3019,7 @@ export interface components {
             resolutionMode: "auto" | "index_only" | "on_demand_only";
             /**
              * Url
-             * @description Product URL to look up in the organization's granted catalogs and, when enabled and requested, resolve on demand.
+             * @description Product URL to look up in the organization's granted catalogs and, when enabled and requested, resolve on demand. On the Looks index, one matching Look returns its full prd- detail. Multiple matching Looks from one catalog and parent return the pg- group. Across groups, Lookup returns the group that uniquely owns the matched member URL. An unresolved tie returns HTTP 409.
              */
             url?: string | null;
         };
@@ -3120,6 +3155,120 @@ export interface components {
             understood: boolean;
         };
         /**
+         * ProgrammaticProductSearchItem
+         * @description Compact search result for a product group, look, or legacy product.
+         */
+        ProgrammaticProductSearchItem: {
+            /**
+             * Attributes
+             * @description Taxonomy attribute values, only with `include: ["attributes"]`. Keys are attribute handles (facet-counts `attributes[].handle`) and values are value handles (facet-counts `attributes[].values[].value`), e.g. `{"material": ["material__suede"]}`. Only attributes with values appear; `{}` when the product has none.
+             */
+            attributes?: {
+                [key: string]: string[];
+            } | null;
+            /** @description Merchant option values and look links. Required for scoped results. */
+            availableOptions?: components["schemas"]["ProductAvailableOptions"];
+            brand?: components["schemas"]["BrandView"] | null;
+            /**
+             * Catalogdisplayname
+             * @description Display name of the catalog that supplied it.
+             */
+            catalogDisplayName?: string | null;
+            /**
+             * Catalogkey
+             * @description Catalog that supplied this product. Present for search/list results so cross-catalog searches can link back to the correct catalog.
+             */
+            catalogKey?: string | null;
+            /**
+             * Categorypath
+             * @description Taxonomy category path, root first, in the names the `category_path.depth_N` facets accept.
+             */
+            categoryPath?: string[] | null;
+            /**
+             * Colors
+             * @description Product-family color labels; the linked variant may differ.
+             */
+            colors?: string[] | null;
+            /**
+             * Currency
+             * @description ISO 4217 currency of the prices; null when unknown or mixed.
+             */
+            currency?: string | null;
+            /** Currentprice */
+            currentPrice?: number | null;
+            /**
+             * Displaymatchscore
+             * @description User-facing match score normalized for the current result set. This is intended for display only and is not comparable across queries.
+             */
+            displayMatchScore?: number | null;
+            /** @description Target gender; null when unknown or when several are listed. */
+            gender?: components["schemas"]["Gender"] | null;
+            /**
+             * Hexcode
+             * @description Indexed swatch hex of the returned look, as in retrieve's `colors[].hexCode`. Present when available on a routed look.
+             */
+            hexCode?: string | null;
+            /**
+             * Images
+             * @default []
+             */
+            images: components["schemas"]["MerchantProductImageMetadataView"][];
+            /**
+             * Imageurl
+             * @description Deprecated: primary image CDN URL, kept populated during migration. Read primaryImage instead.
+             */
+            imageUrl?: string | null;
+            /**
+             * Instock
+             * @description Aggregate availability for the returned group or selection; null when unknown. Individual units can have different availability.
+             */
+            inStock?: boolean | null;
+            /**
+             * Isactive
+             * @default true
+             */
+            isActive: boolean;
+            /** Originalprice */
+            originalPrice?: number | null;
+            /** @description Known current prices in scope. Explicitly null on scoped results when unknown. */
+            priceRange?: components["schemas"]["ProductPriceRange"] | null;
+            /** @description Primary photo color, when available on a routed look. */
+            primaryColor?: components["schemas"]["ProgrammaticProductSearchPrimaryColor"] | null;
+            /** @description The product's display image with full metadata. Its url is the merchant source URL; cdnUrl carries the hosted copy when one exists. */
+            primaryImage?: components["schemas"]["MerchantProductImageMetadataView"] | null;
+            /**
+             * Productgroupuuid
+             * @description Parent pg-prefixed ID. Required for scoped results and equal to uuid on a group.
+             */
+            productGroupUuid?: string | null;
+            /** Producturl */
+            productUrl: string;
+            rating?: components["schemas"]["RatingView"] | null;
+            /**
+             * Rawscore
+             * @description Raw Elasticsearch score for the source hit. Useful for debugging; not normalized across queries or strategies.
+             */
+            rawScore?: number | null;
+            /**
+             * Selectedoptions
+             * @description Fixed merchant option values. Required for scoped results and empty on a group.
+             */
+            selectedOptions?: {
+                [key: string]: string;
+            } | null;
+            /**
+             * Sizes
+             * @description Product-family size labels.
+             */
+            sizes?: string[] | null;
+            /** Title */
+            title?: string | null;
+            /** Updatedat */
+            updatedAt?: string | null;
+            /** Uuid */
+            uuid: string;
+        };
+        /**
          * ProgrammaticProductSearchPage
          * @description One page of search results.
          */
@@ -3130,7 +3279,7 @@ export interface components {
              * Items
              * @default []
              */
-            items: components["schemas"]["MerchantProductListItem"][];
+            items: components["schemas"]["ProgrammaticProductSearchItem"][];
             /**
              * Nextcursor
              * @description Opaque cursor for the next page; pass it back verbatim as `cursor` with the same request body. Null when no further page is available. With diversity off, text or brand-similarity searches continue in relevance order within a bounded retrieval window; filter-only browsing uses quality-score order. Pages rerun retrieval rather than reading a frozen snapshot. Products can repeat with `diversity: true` or catalog changes between requests, so de-duplicate by `uuid` when concatenating pages.
@@ -3141,6 +3290,21 @@ export interface components {
              * @description Server-generated UUID for this execution, matching X-Request-ID. A new invocation or page gets a fresh ID even when the caller reuses X-Request-ID.
              */
             requestId: string;
+            /** @description How many products match `effectiveQuery`'s filters and bounds, in the searched scope, before paging. The same on every page of a search, give or take catalog changes between requests. Counts what items are: product groups, or colour versions of products when a colour facet ran. Free text and `similar_to_brands` rank products and never narrow them, so they leave `total` unchanged; a ranked search pages through a bounded window of the most relevant, so its pages can end before `total`. With `relax`, counts the stage that produced the page. `diversity` reorders and trims page 1 only and is not reflected. Null when the count is unavailable, as when a colour understood from `q` as an estimated shade is matched by colour distance rather than an indexed value. */
+            total?: components["schemas"]["ProgrammaticProductSearchTotal"] | null;
+        };
+        /**
+         * ProgrammaticProductSearchPrimaryColor
+         * @description Primary color estimated from the returned look's photo.
+         */
+        ProgrammaticProductSearchPrimaryColor: {
+            /** Hexcode */
+            hexCode: string;
+            /**
+             * Isccname
+             * @description ISCC-NBS color name, when available.
+             */
+            isccName?: string | null;
         };
         /**
          * ProgrammaticProductSearchRelaxation
@@ -3222,6 +3386,11 @@ export interface components {
              */
             fallback_category?: string[] | null;
             /**
+             * Include
+             * @description Optional item fields to add to each result. `attributes` adds each item's taxonomy attribute values, keyed and spelled as `POST /products/facet-counts` reports them. Omit for the default item fields.
+             */
+            include?: "attributes"[] | null;
+            /**
              * Limit
              * @description Maximum results per page.
              * @default 50
@@ -3269,6 +3438,23 @@ export interface components {
              * @default true
              */
             understand: boolean;
+        };
+        /**
+         * ProgrammaticProductSearchTotal
+         * @description How many products this search's filters match, before paging.
+         */
+        ProgrammaticProductSearchTotal: {
+            /**
+             * Relation
+             * @description `eq` when `value` is exact, as it is today. `gte` if counting stopped early and `value` is a lower bound; treat it so.
+             * @enum {string}
+             */
+            relation: "eq" | "gte";
+            /**
+             * Value
+             * @description Matching products: exact when `relation` is `eq`, a lower bound when it is `gte`.
+             */
+            value: number;
         };
         /**
          * ProgrammaticResolveFromHtmlRequest
@@ -3409,7 +3595,7 @@ export interface components {
             relaxable: boolean;
             /**
              * Values
-             * @description Values to match; a product matches when it has ANY of them. Values are canonical lowercase handles and may contain spaces. Taxonomy attribute values may omit the attribute prefix: temple_color=gold means temple_color__gold.
+             * @description Values to match; a product matches when it has ANY of them. Values are canonical lowercase handles and may contain spaces. Taxonomy attribute values may omit the attribute prefix: temple_color=gold means temple_color__gold. color takes one of 150 shade names: aliceblue, antiquewhite, aqua, aquamarine, azure, beige, bisque, black, blanchedalmond, blue, blueviolet, bronze, brown, burlywood, cadetblue, chartreuse, chocolate, coral, cornflowerblue, cornsilk, crimson, cyan, darkblue, darkcyan, darkgoldenrod, darkgray, darkgreen, darkgrey, darkkhaki, darkmagenta, darkolivegreen, darkorange, darkorchid, darkred, darksalmon, darkseagreen, darkslateblue, darkslategray, darkslategrey, darkturquoise, darkviolet, deeppink, deepskyblue, dimgray, dimgrey, dodgerblue, firebrick, floralwhite, forestgreen, fuchsia, gainsboro, ghostwhite, gold, goldenrod, gray, green, greenyellow, grey, honeydew, hotpink, indianred, indigo, ivory, khaki, lavender, lavenderblush, lawngreen, lemonchiffon, lightblue, lightcoral, lightcyan, lightgoldenrodyellow, lightgray, lightgreen, lightgrey, lightpink, lightsalmon, lightseagreen, lightskyblue, lightslategray, lightslategrey, lightsteelblue, lightyellow, lime, limegreen, linen, magenta, maroon, mediumaquamarine, mediumblue, mediumorchid, mediumpurple, mediumseagreen, mediumslateblue, mediumspringgreen, mediumturquoise, mediumvioletred, midnightblue, mintcream, mistyrose, multi, moccasin, navajowhite, navy, oldlace, olive, olivedrab, orange, orangered, orchid, palegoldenrod, palegreen, paleturquoise, palevioletred, papayawhip, peachpuff, peru, pink, plum, powderblue, purple, rebeccapurple, red, rosybrown, royalblue, saddlebrown, salmon, sandybrown, seagreen, seashell, sienna, silver, skyblue, slateblue, slategray, slategrey, snow, springgreen, steelblue, tan, teal, thistle, tomato, turquoise, violet, wheat, white, whitesmoke, yellow, yellowgreen. color_family takes one of 12 families: pink, red, orange, brown, yellow, green, blue, purple, white, gray, black, multicolor. Any other value for these two facets is rejected. GET /v1/taxonomy/colors returns the same values, with each shade's family.
              */
             values: string[];
         };
@@ -3514,7 +3700,7 @@ export interface components {
             distributions: components["schemas"]["StoreProfileDistribution"][];
             /**
              * Productcount
-             * @description Observed indexed products in this scope.
+             * @description Number of products in this scope, in provenance.countingUnit.
              */
             productCount: number;
             /**
@@ -3545,11 +3731,11 @@ export interface components {
              * @description Populated public facets, ordered by `source` then coverage.
              */
             fields: components["schemas"]["DomainField"][];
-            /** @description Current-price histogram; null when nothing is priced. */
+            /** @description Current-price histogram, available when one currency is observed. */
             price?: components["schemas"]["PriceDistribution"] | null;
             /**
              * Productcount
-             * @description Indexed product groups in the catalog.
+             * @description Distinct active product URLs in the catalog.
              */
             productCount: number;
             /** @description Precomputed discovery profile for this catalog, or null when no usable profile is published: missing, revoked, expired, invalid, or temporarily unavailable profiles are null. Current public catalog eligibility and registry identity are rechecked. Coverage is still available when null. Empty profiles retain their zero-product evidence. Profile counts and timestamps belong to its own generation. */
@@ -3584,7 +3770,7 @@ export interface components {
             distributions: components["schemas"]["StoreProfileDistribution"][];
             /**
              * Productcount
-             * @description Observed indexed products in this scope.
+             * @description Number of products in this scope, in provenance.countingUnit.
              */
             productCount: number;
             /**
@@ -3670,7 +3856,7 @@ export interface components {
             populatedCount: number;
             /**
              * Populationcount
-             * @description Denominator for value shares.
+             * @description Full scope productCount, including products missing this field.
              */
             populationCount: number;
             /**
@@ -3694,10 +3880,10 @@ export interface components {
         StoreProfileProvenance: {
             /**
              * Countingunit
-             * @description One source product document; not necessarily a distinct style.
-             * @constant
+             * @description indexed_product counts one indexed product document. active_public_catalog_product_url counts each distinct active, unarchived product URL once within its eligible public catalog.
+             * @enum {string}
              */
-            countingUnit: "indexed_product";
+            countingUnit: "indexed_product" | "active_public_catalog_product_url";
             /**
              * Observedat
              * Format: date-time
@@ -3905,7 +4091,7 @@ export interface components {
         };
         /**
          * TaxonomyCategoryPage
-         * @description One page of a category's children, or of the root categories.
+         * @description One page of a category's children, the root categories, or a search.
          */
         TaxonomyCategoryPage: {
             /** Categories */
@@ -3915,7 +4101,7 @@ export interface components {
              * @description Offset of the next page; repeat the request with it. Null on the last page.
              */
             nextOffset: number | null;
-            /** @description The requested parent category; null when listing roots. */
+            /** @description The requested parent category; null without `parent`. */
             parent: components["schemas"]["TaxonomyCategory"] | null;
             /**
              * Taxonomyversion
@@ -3924,9 +4110,68 @@ export interface components {
             taxonomyVersion: string;
             /**
              * Total
-             * @description Number of children across all pages.
+             * @description Number of categories across all pages: children, or with `q`, matches.
              */
             total: number;
+        };
+        /**
+         * TaxonomyColorFacet
+         * @description The accepted `color` facet values.
+         */
+        TaxonomyColorFacet: {
+            /**
+             * @description Send these values under this facet name in search `facets`. (enum property replaced by openapi-typescript)
+             * @enum {string}
+             */
+            facetName: "color";
+            /**
+             * Values
+             * @description Every accepted shade, each with its family.
+             */
+            values: components["schemas"]["TaxonomyColorShade"][];
+        };
+        /**
+         * TaxonomyColorFamilyFacet
+         * @description The accepted `color_family` facet values.
+         */
+        TaxonomyColorFamilyFacet: {
+            /**
+             * @description Send these values under this facet name in search `facets`. (enum property replaced by openapi-typescript)
+             * @enum {string}
+             */
+            facetName: "color_family";
+            /**
+             * Values
+             * @description Every accepted color family, lowercase, such as `green`.
+             */
+            values: string[];
+        };
+        /**
+         * TaxonomyColors
+         * @description Every value the `color` and `color_family` search facets accept.
+         */
+        TaxonomyColors: {
+            /**
+             * Facets
+             * @description One entry per color facet. Send `facetName` with any of its values unchanged in `POST /products/search` `facets`.
+             */
+            facets: (components["schemas"]["TaxonomyColorFamilyFacet"] | components["schemas"]["TaxonomyColorFacet"])[];
+        };
+        /**
+         * TaxonomyColorShade
+         * @description One accepted `color` shade and the family it belongs to.
+         */
+        TaxonomyColorShade: {
+            /**
+             * Colorfamily
+             * @description The shade's `color_family` value, lowercase, such as `green`. Filtering on the family also matches every shade in it.
+             */
+            colorFamily: string;
+            /**
+             * Value
+             * @description The shade to send in a `color` facet, such as `darkseagreen`.
+             */
+            value: string;
         };
         /** ValidationError */
         ValidationError: {
@@ -4063,7 +4308,7 @@ export interface operations {
     getBrandCoverage: {
         parameters: {
             query?: {
-                /** @description Catalog key (a `catalogs[].catalog` value) to scope the snapshot to. `productCount`, `fields` and `price` then describe only the brand's products in that catalog, and `catalogs` lists at most that catalog. A key that does not carry the brand returns an empty snapshot. */
+                /** @description Catalog key to scope the snapshot to. `productCount`, `fields` and `price` then describe only the brand's products in that catalog, and `catalogs` lists at most that catalog. A key that does not carry the brand returns an empty snapshot. */
                 catalog?: string | null;
             };
             header?: {
@@ -5656,6 +5901,15 @@ export interface operations {
                     "application/json": unknown;
                 };
             };
+            /** @description Equally ranked URL matches identify different products. */
+            409: {
+                headers: {
+                    /** @description Server-generated UUID for this execution, matching X-Request-ID. A new invocation or page gets a fresh ID even when the caller reuses X-Request-ID. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             /** @description Request validation failed. */
             422: {
                 headers: {
@@ -5685,7 +5939,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Indexed lookup timed out waiting for a catalog DB connection or was killed at the server-side statement timeout (retry after the advertised delay), or on-demand product resolution is unavailable. Prepaid requests also return detail.code=billing_temporarily_suspended during an explicit operator billing incident. */
+            /** @description Indexed lookup could not complete (retry after the advertised delay), or on-demand product resolution is unavailable. Prepaid requests also return detail.code=billing_temporarily_suspended during an explicit operator billing incident. */
             503: {
                 headers: {
                     /** @description Server-generated UUID for this execution, matching X-Request-ID. A new invocation or page gets a fresh ID even when the caller reuses X-Request-ID. */
@@ -5694,7 +5948,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description On-demand product resolution exceeded its deadline. */
+            /** @description Product lookup exceeded its request deadline. */
             504: {
                 headers: {
                     /** @description Server-generated UUID for this execution, matching X-Request-ID. A new invocation or page gets a fresh ID even when the caller reuses X-Request-ID. */
@@ -5884,6 +6138,15 @@ export interface operations {
                     "application/json": unknown;
                 };
             };
+            /** @description Equally ranked URL matches identify different products. */
+            409: {
+                headers: {
+                    /** @description Server-generated UUID for this execution, matching X-Request-ID. A new invocation or page gets a fresh ID even when the caller reuses X-Request-ID. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             /** @description Request validation failed. */
             422: {
                 headers: {
@@ -5913,7 +6176,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Indexed lookup timed out waiting for a catalog DB connection or was killed at the server-side statement timeout (retry after the advertised delay), or on-demand product resolution is unavailable. Prepaid requests also return detail.code=billing_temporarily_suspended during an explicit operator billing incident. */
+            /** @description Indexed lookup could not complete (retry after the advertised delay), or on-demand product resolution is unavailable. Prepaid requests also return detail.code=billing_temporarily_suspended during an explicit operator billing incident. */
             503: {
                 headers: {
                     /** @description Server-generated UUID for this execution, matching X-Request-ID. A new invocation or page gets a fresh ID even when the caller reuses X-Request-ID. */
@@ -5922,7 +6185,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description On-demand product resolution exceeded its deadline. */
+            /** @description Product lookup exceeded its request deadline. */
             504: {
                 headers: {
                     /** @description Server-generated UUID for this execution, matching X-Request-ID. A new invocation or page gets a fresh ID even when the caller reuses X-Request-ID. */
@@ -6102,7 +6365,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description The product index timed out (retry after the advertised delay). */
+            /** @description The product index could not complete a consistent read. Honor Retry-After. */
             503: {
                 headers: {
                     [name: string]: unknown;
@@ -6119,7 +6382,7 @@ export interface operations {
                 "X-Octogen-Request-Context"?: components["parameters"]["RequestContext"];
             };
             path: {
-                /** @description Opaque product ID previously returned by Octogen. The scoped product contract accepts pg- and prd-prefixed IDs with canonical UUID suffixes. Organizations on the original contract can still send their legacy UUIDs. */
+                /** @description Product ID previously returned by Octogen. Scoped retrieve accepts pg- and prd-prefixed IDs with canonical UUID suffixes and bare legacy product UUIDs. Organizations on the original contract use bare UUIDs. */
                 uuid: string;
             };
             cookie?: never;
@@ -6190,7 +6453,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description The product index timed out (retry after the advertised delay). */
+            /** @description The product index could not complete a consistent read. Honor Retry-After. */
             503: {
                 headers: {
                     [name: string]: unknown;
@@ -6680,6 +6943,8 @@ export interface operations {
                 offset?: number;
                 /** @description A category UUID, a section handle such as `apparel`, or a category path such as `Apparel & Accessories > Clothing` (any letter case). */
                 parent?: string | null;
+                /** @description Words that name a category, in everyday language: `couch`, `trainers`, `chelsea boots`. Plurals, common synonyms, British and American spellings and small typos match. Words that name no category, such as a material or a color, are ignored rather than failing the search. */
+                q?: string | null;
             };
             header?: {
                 /** @description Optional caller-reported context as compact, ASCII-safe JSON. At most 4096 encoded bytes; strings at most 256 characters except user_agent (1024). Repeated headers, unknown fields, invalid types or vocabularies, and size violations return a bounded 400. Does not establish authenticated identity or trusted bot status. */
@@ -6726,6 +6991,72 @@ export interface operations {
             };
             /** @description Unknown parent category. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Standard per-org request-rate limit. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    listTaxonomyColors: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Optional caller-reported context as compact, ASCII-safe JSON. At most 4096 encoded bytes; strings at most 256 characters except user_agent (1024). Repeated headers, unknown fields, invalid types or vocabularies, and size violations return a bounded 400. Does not establish authenticated identity or trusted bot status. */
+                "X-Octogen-Request-Context"?: components["parameters"]["RequestContext"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaxonomyColors"];
+                };
+            };
+            /** @description Invalid X-Octogen-Request-Context header */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing or invalid Bearer API key. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description API key is valid but its organization may not use `/v1`. */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

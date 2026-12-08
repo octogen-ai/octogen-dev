@@ -119,8 +119,10 @@ each, sent without merging or truncation. `q` is at most 500 characters,
 - `listTaxonomyCategories(params?)`, `listTaxonomyAttributes(category, params?)`
   and `listTaxonomyAttributeValues(handle, params?)` discover categories, their
   attributes and the attributes' value handles, paged with `offset`/`limit`.
-  A category's `facets` and an attribute's `facetName` plus value `handle` go
-  back into `searchProducts` unchanged.
+  `listTaxonomyCategories({ q: "couch" })` finds categories by name instead,
+  best match first. A category's `facets` and an attribute's `facetName` plus
+  value `handle` go back into `searchProducts` unchanged. `listTaxonomyColors()`
+  lists every `color_family` and `color` facet value.
 - `countProductFacets(params?)` counts the products `searchProducts` would
   filter to — by `categories`, `attributes` and `facetNames` — under the same
   `q`, facets, bounds and `catalogs`. `contextFacets` (such as the category
@@ -168,6 +170,15 @@ for await (const page of client.iterCatalogPages({ q: "allbirds" })) {
     console.log(catalog.catalog, catalog.displayName, catalog.productCount);
   }
 }
+
+// A shopper's words to a category filter: Sofas comes first.
+const [sofas] = (await client.listTaxonomyCategories({ q: "couch", limit: 1 }))
+  .categories;
+const velvetSofas = await client.searchProducts({
+  q: "velvet",
+  facets: sofas?.facets ?? [],
+});
+console.log(velvetSofas.total?.value);
 
 const clothing = (
   await client.listTaxonomyCategories({ parent: "Apparel & Accessories" })

@@ -48,6 +48,7 @@ OPERATIONS: Final[dict[str, Operation]] = {
     ),
     "listTaxonomyAttributes": Operation("GET", "/taxonomy/attributes"),
     "listTaxonomyCategories": Operation("GET", "/taxonomy/categories"),
+    "listTaxonomyColors": Operation("GET", "/taxonomy/colors"),
     "listUrlListUrls": Operation("GET", "/coverage/url-lists/{urlListId}/urls"),
     "listUrlLists": Operation("GET", "/coverage/url-lists"),
     "lookupProduct": Operation("POST", "/products/lookup"),

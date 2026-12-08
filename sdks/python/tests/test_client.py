@@ -217,6 +217,7 @@ async def test_search_products_sends_every_control_under_its_wire_name() -> None
             relax=True,
             diversity=True,
             debug=True,
+            include=("attributes",),
         )
 
     assert json.loads(route.calls.last.request.read()) == {
@@ -237,7 +238,51 @@ async def test_search_products_sends_every_control_under_its_wire_name() -> None
         "relax": True,
         "diversity": True,
         "debug": True,
+        "include": ["attributes"],
     }
+
+
+@respx.mock
+async def test_search_products_parses_total_and_item_attributes() -> None:
+    respx.post(f"{BASE_URL}/products/search").mock(
+        return_value=httpx.Response(
+            200,
+            json={
+                "items": [
+                    {
+                        "uuid": "11111111-1111-4111-8111-111111111111",
+                        "productUrl": "https://shop.example/p/1",
+                        "title": "Suede Loafer",
+                        "attributes": {"material": ["material__suede"]},
+                        "primaryColor": {"hexCode": "#8B5A2B", "isccName": "brown"},
+                    }
+                ],
+                "nextCursor": None,
+                "requestId": "3f2c0a52-5d8e-4a57-9a61-0c9f1f7b2d11",
+                "effectiveQuery": {
+                    "text": "suede loafers",
+                    "understood": True,
+                    "facets": [],
+                    "excludeFacets": [],
+                },
+                "total": {"relation": "eq", "value": 42},
+            },
+        )
+    )
+
+    async with OctogenClient(api_key="key") as client:
+        page = await client.search_products(q="suede loafers", include=["attributes"])
+
+    assert page.total is not None
+    assert (page.total.relation, page.total.value) == ("eq", 42)
+    item = page.items[0]
+    assert item.attributes == {"material": ["material__suede"]}
+    assert item.primary_color is not None and item.primary_color.hex_code == "#8B5A2B"
+
+
+def test_search_request_refuses_an_unknown_include() -> None:
+    with pytest.raises(ValidationError):
+        ProgrammaticProductSearchRequest(include=["variants"])  # ty: ignore[invalid-argument-type]
 
 
 @respx.mock

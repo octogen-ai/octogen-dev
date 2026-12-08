@@ -13,7 +13,7 @@ from datetime import UTC, datetime
 from email.utils import parsedate_to_datetime
 from pprint import pformat
 from types import TracebackType
-from typing import Any, Self, TypeVar
+from typing import Any, Literal, Self, TypeVar
 from uuid import UUID
 
 import httpx
@@ -78,6 +78,7 @@ from octogen_ai_sdk.models import (
     TaxonomyAttributePage,
     TaxonomyAttributeValuePage,
     TaxonomyCategoryPage,
+    TaxonomyColors,
 )
 from octogen_ai_sdk.operations import OPERATIONS, resolve_operation_path
 from octogen_ai_sdk.request_context import (
@@ -528,6 +529,7 @@ class OctogenClient:
         relax: bool | None = None,
         diversity: bool | None = None,
         debug: bool | None = None,
+        include: Sequence[Literal["attributes"]] | None = None,
         request: ProgrammaticProductSearchRequest | None = None,
         context: RequestContext | None | _ContextUnset = _CONTEXT_UNSET,
         timeout: Timeout | None = None,
@@ -601,6 +603,7 @@ class OctogenClient:
                 relax=relax,
                 diversity=diversity,
                 debug=debug,
+                include=include,
             )
             resolved = _require_model(
                 "search_products", request, ProgrammaticProductSearchRequest
@@ -627,6 +630,7 @@ class OctogenClient:
                 relax=relax,
                 diversity=diversity,
                 debug=debug,
+                include=None if include is None else list(include),
             )
         data = await self._json(
             "searchProducts", json=_body(resolved), context=context, timeout=timeout
@@ -818,12 +822,20 @@ class OctogenClient:
         self,
         *,
         parent: str | None = None,
+        q: str | None = None,
         offset: int | None = None,
         limit: int | None = None,
         context: RequestContext | None | _ContextUnset = _CONTEXT_UNSET,
         timeout: Timeout | None = None,
     ) -> TaxonomyCategoryPage:
         """Root taxonomy categories, or one category's direct children.
+
+        ``q`` finds categories by name instead: words such as ``"couch"`` or
+        ``"chelsea boots"`` return the categories they name, best match first.
+        Plurals, common synonyms, British and American spellings and small
+        typos match; words that name no category are ignored, and no match is
+        an empty page rather than an error. With ``parent`` too, only
+        ``parent``'s descendants are searched.
 
         ``parent`` is a category UUID, a section handle such as ``"apparel"``,
         or a category path such as ``"Apparel & Accessories > Clothing"`` in
@@ -834,11 +846,26 @@ class OctogenClient:
         """
         data = await self._json(
             "listTaxonomyCategories",
-            params={"parent": parent, "offset": offset, "limit": limit},
+            params={"parent": parent, "q": q, "offset": offset, "limit": limit},
             context=context,
             timeout=timeout,
         )
         return TaxonomyCategoryPage.model_validate(data)
+
+    async def list_taxonomy_colors(
+        self,
+        *,
+        context: RequestContext | None | _ContextUnset = _CONTEXT_UNSET,
+        timeout: Timeout | None = None,
+    ) -> TaxonomyColors:
+        """Every value the ``color_family`` and ``color`` search facets accept.
+
+        12 lowercase families and their shades, each shade with its family.
+        Send them unchanged, such as ``{"name": "color", "values": ["navy"]}``;
+        any other value for these facets is a ``422``.
+        """
+        data = await self._json("listTaxonomyColors", context=context, timeout=timeout)
+        return TaxonomyColors.model_validate(data)
 
     async def list_taxonomy_attributes(
         self,

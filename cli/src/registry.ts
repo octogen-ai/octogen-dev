@@ -96,6 +96,7 @@ export const EXCLUDED_OPERATIONS = {
   listTaxonomyAttributeValues: CATALOG_DISCOVERY,
   listTaxonomyAttributes: CATALOG_DISCOVERY,
   listTaxonomyCategories: CATALOG_DISCOVERY,
+  listTaxonomyColors: CATALOG_DISCOVERY,
   listUrlListUrls: URL_LISTS,
   listUrlLists: URL_LISTS,
   parseProductAlias:

@@ -1,5 +1,22 @@
 # Changelog — `@octogen-ai/sdk`
 
+## Unreleased
+
+- `listTaxonomyCategories()` takes `q`: words that name a category, such as
+  `"couch"` or `"chelsea boots"`, return the categories they name, best match
+  first. With `parent`, only its descendants are searched. No match is an
+  empty page, not an error.
+- `listTaxonomyColors()` lists every value the `color_family` and `color`
+  search facets accept (`GET /v1/taxonomy/colors`). New types:
+  `TaxonomyColors`, `TaxonomyColorFamilyFacet`, `TaxonomyColorFacet`,
+  `TaxonomyColorShade`.
+- `searchProducts()` takes `include: ["attributes"]`, which adds each result's
+  taxonomy attribute values as `attributes`. Pages carry `total`
+  (`ProgrammaticProductSearchTotal`), and results are
+  `ProgrammaticProductSearchItem`, with `attributes` and `primaryColor`.
+- `searchProducts()` accepts `limit` up to 300, as the API does.
+- Refresh the generated types from the published Platform v1 contract.
+
 ## 0.17.0 — 2026-11-19
 
 - Add typed group relationships, selected and available options, scoped price

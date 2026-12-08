@@ -95,6 +95,44 @@ describe("taxonomy discovery", () => {
     expect(page.nextOffset).toBe(1);
   });
 
+  it("finds categories by name with q", async () => {
+    const { calls, fetchMock } = fetchReturning({
+      taxonomyVersion: "v4",
+      parent: null,
+      categories: [DRESSES],
+      total: 1,
+      nextOffset: null,
+    });
+    const client = new OctogenClient({ apiKey: "key", fetch: fetchMock });
+
+    const page = await client.listTaxonomyCategories({
+      q: "frocks",
+      parent: "apparel",
+    });
+
+    expect(lastCall(calls).input).toBe(
+      `${BASE_URL}/taxonomy/categories?parent=apparel&q=frocks`,
+    );
+    expect(page.categories[0]?.name).toBe("Dresses");
+  });
+
+  it("lists the color facet values", async () => {
+    const { calls, fetchMock } = fetchReturning({
+      facets: [
+        { facetName: "color_family", values: ["blue", "green"] },
+        { facetName: "color", values: [{ colorFamily: "blue", value: "navy" }] },
+      ],
+    });
+    const client = new OctogenClient({ apiKey: "key", fetch: fetchMock });
+
+    const colors = await client.listTaxonomyColors();
+
+    expect(lastCall(calls).init?.method).toBe("GET");
+    expect(lastCall(calls).input).toBe(`${BASE_URL}/taxonomy/colors`);
+    const shades = colors.facets.find((facet) => facet.facetName === "color");
+    expect(shades?.values).toEqual([{ colorFamily: "blue", value: "navy" }]);
+  });
+
   it("lists roots with no query string", async () => {
     const { calls, fetchMock } = fetchReturning({
       taxonomyVersion: "v4",
@@ -185,6 +223,7 @@ describe("taxonomy discovery", () => {
   it("is not part of the keyless trial", () => {
     for (const operation of [
       "listTaxonomyCategories",
+      "listTaxonomyColors",
       "listTaxonomyAttributes",
       "listTaxonomyAttributeValues",
       "countProductFacets",

@@ -202,7 +202,9 @@ Related calls:
 - `count_product_facets`: facet value counts for a query;
 - `more_like_this_products`: products similar to the ones you pass;
 - `list_taxonomy_categories` and `list_taxonomy_attributes`: the category tree
-  and attribute names that facets accept.
+  and attribute names that facets accept; `list_taxonomy_categories(q="couch")`
+  finds a category by name;
+- `list_taxonomy_colors`: every `color_family` and `color` value.
 
 ## Stores and brands
 

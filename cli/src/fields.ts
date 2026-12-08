@@ -70,6 +70,10 @@ export const SEARCH_FIELDS = {
     "Not yet a flag on `search`; send it with `storerouter api POST /products/search`.",
   ),
   facets: { flag: "--facet", codec: "facets", multiple: true, placeholder: "k=v" },
+  include: unsupported(
+    "Adds each result's taxonomy attributes, which this command does not print; " +
+      "reach them with `storerouter api`.",
+  ),
   fallback_category: unsupported(
     "Constrains vague queries to a category when understanding finds none. Use " +
       "`storerouter api` when you need it.",

@@ -298,7 +298,7 @@ describe("storerouter search", () => {
       env: KEYED,
     });
     expect(result.exitCode).toBe(ExitCode.Usage);
-    expect(result.json()["message"]).toMatch(/between 1 and 100/);
+    expect(result.json()["message"]).toMatch(/between 1 and 300/);
     expect(result.requests).toHaveLength(0);
   });
 
