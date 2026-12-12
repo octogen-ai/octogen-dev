@@ -178,6 +178,12 @@ and old-package upgrade path. `@latest` is a promise an agent-facing document de
 after a smoke suite rather than being wherever the last publish landed. The CLI
 pins an exact SDK version, so releases go `sdk-ts-v*` first, then `cli-v*`.
 
+`@storerouter/sdk` is `@octogen-ai/sdk` under the StoreRouter name: the same
+code and version, renamed at release time by
+`tools/release/stage-storerouter-sdk.ts`. To release it, push
+`storerouter-ts-v<x>` after `sdk-ts-v<x>`, on a commit whose `sdks/typescript`
+matches that tag; the release job refuses anything else.
+
 ## Development
 
 ### JavaScript and TypeScript
