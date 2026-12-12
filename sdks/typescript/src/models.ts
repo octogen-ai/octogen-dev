@@ -247,6 +247,7 @@ export interface ProgrammaticProductSearchRequest {
   diversity?: boolean;
   debug?: boolean;
   include?: "attributes"[];
+  sort?: "newest";
 }
 
 /**
