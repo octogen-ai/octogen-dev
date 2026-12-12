@@ -717,7 +717,7 @@
                 "type": "null"
               }
             ],
-            "description": "Up to 20 explicit filters that override generated facets by name and are never relaxed. Each needs 1..100 nonblank values of at most 256 characters. Product-only color, color_family, is_activewear and internal brand_quality_score are rejected.",
+            "description": "Up to 20 explicit filters, never relaxed. When sent, they are the only inclusion filters: filters generated from `q` are not applied. Each needs 1..100 nonblank values of at most 256 characters. Product-only color, color_family, is_activewear and internal brand_quality_score are rejected.",
             "title": "Facets"
           },
           "limit": {
@@ -6493,6 +6493,19 @@
             "description": "Brand names whose style to favour. Ranks products by similarity to these brands' aesthetic; it does not filter. Replaces any brands understood from `q`.",
             "title": "Similar To Brands"
           },
+          "sort": {
+            "anyOf": [
+              {
+                "const": "newest",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Order filter-only results by first discovery time, newest first.",
+            "title": "Sort"
+          },
           "stores": {
             "anyOf": [
               {
@@ -8382,7 +8395,7 @@
     },
     "/brands/search": {
       "post": {
-        "description": "Discover brands from text, filters, or reference brands.\n\nSearches corpus-wide brand identities, not stores or sellers. Brand matches\ndo not promise products in your catalog scope. By default `q` is\nunderstood (rewritten, with facets and similar brands derived from it); set\n`understand` to false to search `q` as written with only your facets.\nCaller-supplied inclusion and exclusion filters always apply. Without `q`, query\nunderstanding is skipped; provide filters or `similar_to_brands` instead.\nFilter-only result order is unspecified.\nReturns 400 for an unusable generated query or reference brands without\nembeddings.",
+        "description": "Discover brands from text, filters, or reference brands.\n\nSearches corpus-wide brand identities, not stores or sellers. Brand matches\ndo not promise products in your catalog scope. By default `q` is\nunderstood (rewritten, with facets and similar brands derived from it); set\n`understand` to false to search `q` as written with only your facets.\nCaller-supplied inclusion and exclusion filters always apply. When you send\nfacets, they are the only filters: understanding still rewrites `q` and\nfinds similar brands, but adds no filters of its own. Without `q`, query\nunderstanding is skipped; provide filters or `similar_to_brands` instead.\nFilter-only result order is unspecified.\nReturns 400 for an unusable generated query or reference brands without\nembeddings.",
         "operationId": "searchBrandsFromText",
         "parameters": [
           {
@@ -10956,7 +10969,7 @@
     },
     "/products/lookup": {
       "post": {
-        "description": "Resolve a product by URL: index first, then configured-catalog JIT or shallow resolution. One 45-second deadline bounds all tiers; no background indexing is dispatched. `POST /products/parse` is an exact alias. The response defaults to the structured JSON envelope; set `format` to `md` or `markdown` for the Python-rendered Markdown representation used by Cosimo.",
+        "description": "Resolve a product by URL: index first, then configured-catalog JIT or shallow resolution. One 180-second deadline bounds all tiers; no background indexing is dispatched. `POST /products/parse` is an exact alias. The response defaults to the structured JSON envelope; set `format` to `md` or `markdown` for the Python-rendered Markdown representation used by Cosimo.",
         "operationId": "lookupProduct",
         "parameters": [
           {
