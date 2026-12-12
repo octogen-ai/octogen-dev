@@ -168,7 +168,9 @@ export interface paths {
          *     do not promise products in your catalog scope. By default `q` is
          *     understood (rewritten, with facets and similar brands derived from it); set
          *     `understand` to false to search `q` as written with only your facets.
-         *     Caller-supplied inclusion and exclusion filters always apply. Without `q`, query
+         *     Caller-supplied inclusion and exclusion filters always apply. When you send
+         *     facets, they are the only filters: understanding still rewrites `q` and
+         *     finds similar brands, but adds no filters of its own. Without `q`, query
          *     understanding is skipped; provide filters or `similar_to_brands` instead.
          *     Filter-only result order is unspecified.
          *     Returns 400 for an unusable generated query or reference brands without
@@ -416,7 +418,7 @@ export interface paths {
         put?: never;
         /**
          * Lookup product by URL
-         * @description Resolve a product by URL: index first, then configured-catalog JIT or shallow resolution. One 45-second deadline bounds all tiers; no background indexing is dispatched. `POST /products/parse` is an exact alias. The response defaults to the structured JSON envelope; set `format` to `md` or `markdown` for the Python-rendered Markdown representation used by Cosimo.
+         * @description Resolve a product by URL: index first, then configured-catalog JIT or shallow resolution. One 180-second deadline bounds all tiers; no background indexing is dispatched. `POST /products/parse` is an exact alias. The response defaults to the structured JSON envelope; set `format` to `md` or `markdown` for the Python-rendered Markdown representation used by Cosimo.
          */
         post: operations["lookupProduct"];
         delete?: never;
@@ -1110,7 +1112,7 @@ export interface components {
             exclude_facets?: components["schemas"]["BrandFacet"][] | null;
             /**
              * Facets
-             * @description Up to 20 explicit filters that override generated facets by name and are never relaxed. Each needs 1..100 nonblank values of at most 256 characters. Product-only color, color_family, is_activewear and internal brand_quality_score are rejected.
+             * @description Up to 20 explicit filters, never relaxed. When sent, they are the only inclusion filters: filters generated from `q` are not applied. Each needs 1..100 nonblank values of at most 256 characters. Product-only color, color_family, is_activewear and internal brand_quality_score are rejected.
              */
             facets?: components["schemas"]["BrandFacet"][] | null;
             /**
@@ -3427,6 +3429,11 @@ export interface components {
              * @description Brand names whose style to favour. Ranks products by similarity to these brands' aesthetic; it does not filter. Replaces any brands understood from `q`.
              */
             similar_to_brands?: string[] | null;
+            /**
+             * Sort
+             * @description Order filter-only results by first discovery time, newest first.
+             */
+            sort?: "newest" | null;
             /**
              * Stores
              * @description Store domains to search, as `GET /stores/{domain}` takes them: bare hosts, matched without case or a leading `www.`. Each searches every catalog serving it; a domain no catalog serves is a 404 `domain_not_covered`. Send `catalogs` or `stores`, not both.

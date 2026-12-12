@@ -86,6 +86,9 @@ export const SEARCH_FIELDS = {
   price_max: { flag: "--price-max", sdkName: "priceMax" },
   price_min: { flag: "--price-min", sdkName: "priceMin" },
   q: { flag: "[query] (positional)" },
+  sort: unsupported(
+    "Not yet a flag on `search`; send it with `storerouter api POST /products/search`.",
+  ),
   relax: unsupported(
     "Opt-in query relaxation changes matching. Use `storerouter api` when you need it.",
   ),

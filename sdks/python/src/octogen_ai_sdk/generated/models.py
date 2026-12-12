@@ -1675,7 +1675,7 @@ class BrandTextSearchRequest(BaseModel):
     )
     facets: list[BrandFacet] | None = Field(
         None,
-        description="Up to 20 explicit filters that override generated facets by name and are never relaxed. Each needs 1..100 nonblank values of at most 256 characters. Product-only color, color_family, is_activewear and internal brand_quality_score are rejected.",
+        description="Up to 20 explicit filters, never relaxed. When sent, they are the only inclusion filters: filters generated from `q` are not applied. Each needs 1..100 nonblank values of at most 256 characters. Product-only color, color_family, is_activewear and internal brand_quality_score are rejected.",
         title="Facets",
     )
     limit: int | None = Field(
@@ -2662,6 +2662,11 @@ class ProgrammaticProductSearchRequest(BaseModel):
         None,
         description="Brand names whose style to favour. Ranks products by similarity to these brands' aesthetic; it does not filter. Replaces any brands understood from `q`.",
         title="Similar To Brands",
+    )
+    sort: str | None = Field(
+        None,
+        description="Order filter-only results by first discovery time, newest first.",
+        title="Sort",
     )
     stores: list[str] | None = Field(
         None,

@@ -1849,7 +1849,7 @@ export const PUBLIC_CONTRACT = {
                 "type": "null"
               }
             ],
-            "description": "Up to 20 explicit filters that override generated facets by name and are never relaxed. Each needs 1..100 nonblank values of at most 256 characters. Product-only color, color_family, is_activewear and internal brand_quality_score are rejected.",
+            "description": "Up to 20 explicit filters, never relaxed. When sent, they are the only inclusion filters: filters generated from `q` are not applied. Each needs 1..100 nonblank values of at most 256 characters. Product-only color, color_family, is_activewear and internal brand_quality_score are rejected.",
             "title": "Facets"
           },
           "limit": {
@@ -2183,6 +2183,21 @@ export const PUBLIC_CONTRACT = {
             "description": "Brand names whose style to favour. Ranks products by similarity to these brands' aesthetic; it does not filter. Replaces any brands understood from `q`.",
             "title": "Similar To Brands"
           },
+          "sort": {
+            "anyOf": [
+              {
+                "enum": [
+                  "newest"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Order filter-only results by first discovery time, newest first.",
+            "title": "Sort"
+          },
           "stores": {
             "anyOf": [
               {
@@ -2460,6 +2475,6 @@ export const PUBLIC_CONTRACT = {
       "path": "/stores/search"
     }
   },
-  "sha256": "11608fe72ae5d13934c389d2e600ac2514a93691eb1a704ed04c6851c852f294",
+  "sha256": "fcfb31ce3ea1c0ec1560a4696446fc69dd878ac4962e73ae377c01e89899bffc",
   "version": "1.0.0"
 } as const;
