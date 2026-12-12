@@ -3,6 +3,7 @@ export * from "./errors.js";
 export * from "./hosts.js";
 export * from "./models.js";
 export * from "./operations.js";
+export { categoryFilterFacets } from "./taxonomy.js";
 export type { components, operations, paths } from "./generated/types.js";
 export type {
   RequestContext,

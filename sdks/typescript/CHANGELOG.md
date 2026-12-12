@@ -1,6 +1,8 @@
 # Changelog — `@octogen-ai/sdk`
 
-## Unreleased
+## 0.18.0 — pending release
+
+- Category rankings can change and queries can return zero suggestions, especially when only audience words match. Indexing the first result can select an unrelated filter or fail on an empty page. Use `categoryFilterFacets(page)` to apply a supported category or parent. An absent or abstaining decision leaves the original product query free of automatic category filters.
 
 - `listTaxonomyCategories()` takes `q`: words that name a category, such as
   `"couch"` or `"chelsea boots"`, return the categories they name, best match

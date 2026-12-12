@@ -4,6 +4,7 @@ import {
   KEYLESS_TRIAL_OPERATIONS,
   OctogenClient,
   OctogenNotFoundError,
+  categoryFilterFacets,
   type CountProductFacetsParams,
   type FetchLike,
   type TaxonomyCategoryPage,
@@ -71,6 +72,58 @@ function bodyOf(call: FetchCall): unknown {
 }
 
 describe("taxonomy discovery", () => {
+  it.each([
+    {
+      kind: "parent",
+      decision: {
+        kind: "parent",
+        category: { ...DRESSES, facets: DRESSES_FACETS.slice(0, 2) },
+      },
+      suggestions: [DRESSES],
+      expected: DRESSES_FACETS.slice(0, 2),
+    },
+    {
+      kind: "matched",
+      decision: { kind: "matched", category: DRESSES },
+      suggestions: [],
+      expected: DRESSES_FACETS,
+    },
+    {
+      kind: "abstain",
+      decision: { kind: "abstain", category: null },
+      suggestions: [DRESSES],
+      expected: [],
+    },
+    { kind: "null", decision: null, suggestions: [], expected: [] },
+    { kind: "missing", decision: undefined, suggestions: [DRESSES], expected: [] },
+  ])(
+    "passes the original phrase and supported facets into search: $kind",
+    async ({ decision, suggestions, expected }) => {
+      const q = "cotton dress";
+      const { calls, fetchMock } = fetchReturning({
+        taxonomyVersion: "v4",
+        parent: null,
+        categories: suggestions,
+        total: suggestions.length,
+        nextOffset: null,
+        filterDecision: decision ? { ...decision, query: q } : decision,
+      });
+      const client = new OctogenClient({ apiKey: "key", fetch: fetchMock });
+      const page = await client.listTaxonomyCategories({ q });
+      expect(new URL(lastCall(calls).input).searchParams.get("q")).toBe(q);
+      await client.searchProducts({
+        q,
+        understand: false,
+        facets: categoryFilterFacets(page),
+      });
+      expect(bodyOf(lastCall(calls))).toMatchObject({
+        q,
+        understand: false,
+        facets: expected,
+      });
+    },
+  );
+
   it("lists a category's children with paging", async () => {
     const { calls, fetchMock } = fetchReturning({
       taxonomyVersion: "v4",
@@ -215,7 +268,8 @@ describe("taxonomy discovery", () => {
     const { calls, fetchMock } = fetchReturning({ items: [], nextCursor: null });
     const client = new OctogenClient({ apiKey: "key", fetch: fetchMock });
 
-    await client.searchProducts({ facets: page.categories[0]?.facets ?? [] });
+    const selected = page.categories.find((node) => node.id === DRESSES.id);
+    await client.searchProducts({ facets: selected?.facets ?? [] });
 
     expect(bodyOf(lastCall(calls))).toEqual({ facets: DRESSES_FACETS, limit: 50 });
   });
