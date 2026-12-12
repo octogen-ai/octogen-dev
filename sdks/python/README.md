@@ -299,8 +299,15 @@ page = await client.search_products(
 )
 ```
 
-Every operation takes `timeout` (seconds or an `httpx.Timeout`). The SDK never
-retries, so map failures by type and retry what is safe for your call:
+Every operation takes `timeout` (seconds or an `httpx.Timeout`). Without one,
+`lookup_product`, `lookup_product_markdown` and `parse_product_alias` wait 190
+seconds, because a lookup that resolves a product on demand can take up to 180
+seconds. Every other operation waits 30 seconds. A `timeout` passed to
+`OctogenClient(...)`, or an injected `http_client`, sets the wait for every
+operation, lookup included; a per-call `timeout` always wins.
+
+The SDK never retries, so map failures by type and retry what is safe for your
+call:
 
 | Error | When | Fields |
 | --- | --- | --- |

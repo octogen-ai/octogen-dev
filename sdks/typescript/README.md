@@ -50,6 +50,25 @@ will be removed. Set `OCTOGEN_PLATFORM_API_KEY`.
 Look up a product URL directly. A missing product does not prove that its whole
 merchant domain is unsupported. Use `getMe` (Python: `get_me`) to check credentials.
 
+### Timeouts
+
+`lookupProduct` and `parseProductAlias` wait 190 seconds by default, because a
+lookup that resolves a product on demand can take up to 180 seconds. Every
+other method waits 30 seconds.
+
+`timeoutMs` on the client sets the wait for every method, lookup included.
+`timeoutMs` on one call wins over both:
+
+```ts
+const client = new OctogenClient({ timeoutMs: 60_000 }); // every call: 60 s
+
+await client.lookupProduct(url, { timeoutMs: 10_000 }); // this call: 10 s
+await client.searchProducts({ q: "linen dress" }, { timeoutMs: 5_000 });
+```
+
+`fetchRaw` takes `timeoutMs` too. It applies no per-path default, so it waits
+30 seconds unless you set one.
+
 ## API
 
 > The [snapshot provenance](../../tests/fixtures/openapi/platform-v1.provenance.json)

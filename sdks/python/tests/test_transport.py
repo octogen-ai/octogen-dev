@@ -210,6 +210,93 @@ async def test_per_call_timeout_on_a_bodyless_operation() -> None:
     assert route.calls.last.request.extensions["timeout"]["read"] == 0.75
 
 
+# ── Lookup and parse wait 190 s by default ──────────────────────────────────
+
+
+def _uniform(seconds: float) -> dict[str, float]:
+    return {"connect": seconds, "read": seconds, "write": seconds, "pool": seconds}
+
+
+def _mock_lookup_routes() -> dict[str, respx.Route]:
+    return {
+        "lookup": respx.post(f"{BASE_URL}/products/lookup").mock(
+            side_effect=lambda request: (
+                httpx.Response(
+                    200,
+                    text="# Product",
+                    headers={"content-type": "text/markdown"},
+                )
+                if request.headers.get("accept") == "text/markdown"
+                else httpx.Response(200, json=LOOKUP)
+            )
+        ),
+        "parse": respx.post(f"{BASE_URL}/products/parse").mock(
+            return_value=httpx.Response(200, json=LOOKUP)
+        ),
+        "search": respx.post(f"{BASE_URL}/products/search").mock(
+            return_value=httpx.Response(200, json=EMPTY_PAGE)
+        ),
+    }
+
+
+@respx.mock
+async def test_lookup_and_parse_default_to_190_seconds_and_search_to_30() -> None:
+    routes = _mock_lookup_routes()
+
+    async with OctogenClient(api_key="key") as client:
+        await client.lookup_product("https://example.com/p")
+        await client.lookup_product_markdown("https://example.com/p")
+        await client.parse_product_alias("https://example.com/p")
+        await client.search_products(q="dress")
+
+    lookups = [call.request.extensions["timeout"] for call in routes["lookup"].calls]
+    assert lookups == [_uniform(190.0), _uniform(190.0)]
+    assert routes["parse"].calls.last.request.extensions["timeout"] == _uniform(190.0)
+    assert routes["search"].calls.last.request.extensions["timeout"] == _uniform(30.0)
+
+
+@respx.mock
+async def test_a_client_timeout_applies_to_lookup_and_parse_too() -> None:
+    routes = _mock_lookup_routes()
+
+    async with OctogenClient(api_key="key", timeout=12.0) as client:
+        await client.lookup_product("https://example.com/p")
+        await client.lookup_product_markdown("https://example.com/p")
+        await client.parse_product_alias("https://example.com/p")
+        await client.search_products(q="dress")
+
+    for route in routes.values():
+        for call in route.calls:
+            assert call.request.extensions["timeout"] == _uniform(12.0)
+
+
+@respx.mock
+async def test_an_injected_client_keeps_its_own_timeout_for_lookup() -> None:
+    routes = _mock_lookup_routes()
+
+    async with httpx.AsyncClient(timeout=45.0) as http_client:
+        client = OctogenClient(api_key="key", http_client=http_client)
+        await client.lookup_product("https://example.com/p")
+        await client.parse_product_alias("https://example.com/p")
+
+    assert routes["lookup"].calls.last.request.extensions["timeout"] == _uniform(45.0)
+    assert routes["parse"].calls.last.request.extensions["timeout"] == _uniform(45.0)
+
+
+@respx.mock
+async def test_a_per_call_timeout_overrides_the_lookup_default() -> None:
+    routes = _mock_lookup_routes()
+
+    async with OctogenClient(api_key="key") as client:
+        await client.lookup_product("https://example.com/p", timeout=5.0)
+        await client.lookup_product_markdown("https://example.com/p", timeout=6.0)
+        await client.parse_product_alias("https://example.com/p", timeout=7.0)
+
+    lookups = [call.request.extensions["timeout"] for call in routes["lookup"].calls]
+    assert lookups == [_uniform(5.0), _uniform(6.0)]
+    assert routes["parse"].calls.last.request.extensions["timeout"] == _uniform(7.0)
+
+
 # ── S3: typed errors ────────────────────────────────────────────────────────
 
 

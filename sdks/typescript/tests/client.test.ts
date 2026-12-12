@@ -15,6 +15,9 @@ import {
   ProductLookupCachePolicy,
   ProductLookupResolutionMode,
   USER_AGENT,
+  DEFAULT_LOOKUP_TIMEOUT_MS,
+  DEFAULT_TIMEOUT_MS,
+  type OctogenClientOptions,
   type FetchLike,
   type OperationId,
 } from "../src/index.js";
@@ -1425,6 +1428,105 @@ describe("the keyless metered trial", () => {
       "lookupProduct",
       "searchProducts",
     ]);
+  });
+});
+
+describe("timeouts", () => {
+  const URL_ = "https://example.com/p";
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  /**
+   * Start `call` against a fetch that never answers, and assert it is aborted
+   * after exactly `ms`: still pending at `ms - 1`, aborted at `ms`.
+   */
+  async function expectAbortAfter(
+    ms: number,
+    call: (client: OctogenClient) => Promise<unknown>,
+    clientOptions: OctogenClientOptions = {},
+  ): Promise<void> {
+    vi.useFakeTimers();
+    let aborted = false;
+    const fetchMock: FetchLike = (_input, init) =>
+      new Promise((_resolve, reject) => {
+        init?.signal?.addEventListener("abort", () => {
+          aborted = true;
+          reject(new Error("The operation was aborted"));
+        });
+      });
+    const client = new OctogenClient({
+      apiKey: "key",
+      fetch: fetchMock,
+      ...clientOptions,
+    });
+    const settled = call(client).then(
+      () => "resolved",
+      (error: unknown) => error,
+    );
+
+    await vi.advanceTimersByTimeAsync(ms - 1);
+    expect(aborted).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(aborted).toBe(true);
+    expect(await settled).toBeInstanceOf(OctogenConnectionError);
+  }
+
+  it("waits 190 seconds for lookup and parse, and 30 for search", async () => {
+    expect(DEFAULT_LOOKUP_TIMEOUT_MS).toBe(190_000);
+    expect(DEFAULT_TIMEOUT_MS).toBe(30_000);
+    await expectAbortAfter(190_000, (client) => client.lookupProduct(URL_));
+    await expectAbortAfter(190_000, (client) => client.parseProductAlias(URL_));
+    await expectAbortAfter(30_000, (client) => client.searchProducts({ q: "dress" }));
+  });
+
+  it("applies a client timeoutMs to every operation, lookup included", async () => {
+    const options = { timeoutMs: 12_000 };
+    await expectAbortAfter(12_000, (client) => client.lookupProduct(URL_), options);
+    await expectAbortAfter(12_000, (client) => client.parseProductAlias(URL_), options);
+    await expectAbortAfter(
+      12_000,
+      (client) => client.searchProducts({ q: "dress" }),
+      options,
+    );
+  });
+
+  it("lets a per-call timeoutMs override the default and the client's", async () => {
+    await expectAbortAfter(5_000, (client) =>
+      client.lookupProduct(URL_, { timeoutMs: 5_000 }),
+    );
+    await expectAbortAfter(240_000, (client) =>
+      client.parseProductAlias(URL_, { timeoutMs: 240_000 }),
+    );
+    await expectAbortAfter(
+      2_500,
+      (client) => client.searchProducts({ q: "dress" }, { timeoutMs: 2_500 }),
+      { timeoutMs: 60_000 },
+    );
+    await expectAbortAfter(
+      7_000,
+      (client) => client.fetchRaw("GET", "/me", { timeoutMs: 7_000 }),
+      { timeoutMs: 60_000 },
+    );
+  });
+
+  it("keeps 30 seconds for fetchRaw, even on the lookup path", async () => {
+    await expectAbortAfter(30_000, (client) =>
+      client.fetchRaw("POST", "/products/lookup", { body: { url: URL_ } }),
+    );
+  });
+
+  it("refuses a per-call timeoutMs that is not a positive number", async () => {
+    const client = new OctogenClient({
+      apiKey: "key",
+      fetch: createFetchMock().fetchMock,
+    });
+    for (const timeoutMs of [0, -1, Number.NaN, Number.POSITIVE_INFINITY]) {
+      await expect(client.lookupProduct(URL_, { timeoutMs })).rejects.toThrow(
+        TypeError,
+      );
+    }
   });
 });
 

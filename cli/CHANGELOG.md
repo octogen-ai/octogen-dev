@@ -1,5 +1,14 @@
 # Changelog — `@storerouter/cli`
 
+## 0.7.0 (unreleased, `next`)
+
+- Pin `@octogen-ai/sdk` 0.18.0. Without `--timeout`, `lookup` and `parse` now
+  wait 190 seconds, because a lookup that resolves the product on demand can
+  take up to 180 seconds. Every other command still waits 30 seconds.
+- `--timeout` help now states both defaults.
+- Also ships the unreleased change since 0.6.1: `similar` takes any product ID
+  that `/v1/products/retrieve` accepts, not only a UUID.
+
 ## 0.6.1 (unreleased, `next`)
 
 - The no-credential remediation link (`remediation.url` on exit `3`) and the
