@@ -76,7 +76,8 @@ jobs:
           set -euo pipefail
           npx tsx tools/release/stage-storerouter-sdk.ts "$RUNNER_TEMP/storerouter-sdk"
           cd "$RUNNER_TEMP/storerouter-sdk"
-          npm pack --dry-run --json | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const [p]=JSON.parse(s);if(p.name!=="@storerouter/sdk")throw new Error(p.name);console.log(p.name+"@"+p.version+": "+p.entryCount+" files")})'
+          test "$(node -p "require('./package.json').name")" = "@storerouter/sdk"
+          npm pack --dry-run
 
   python:
     name: Python SDK (Python ${{ matrix.python-version }})

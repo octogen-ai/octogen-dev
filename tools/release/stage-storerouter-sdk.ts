@@ -12,6 +12,7 @@ import {
   existsSync,
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
   rmSync,
   writeFileSync,
@@ -41,15 +42,32 @@ if (!existsSync(join(root, "sdks/typescript/dist/index.js"))) {
 
 const packDir = mkdtempSync(join(tmpdir(), "storerouter-sdk-"));
 try {
-  const packed = JSON.parse(
-    execFileSync(
-      "npm",
-      ["pack", "--workspace", SOURCE_NAME, "--pack-destination", packDir, "--json"],
-      { cwd: root, encoding: "utf8" },
-    ),
-  ) as { filename: string }[];
-  const tarball = packed[0]?.filename;
-  if (tarball === undefined) throw new Error("npm pack returned no tarball");
+  // Read the tarball name from the empty pack folder, not from `--json`: the
+  // shape of that output changed between npm 11 (an array) and npm 12 (an
+  // object keyed by package name), and the release job runs npm@latest.
+  execFileSync(
+    "npm",
+    [
+      "pack",
+      "--workspace",
+      SOURCE_NAME,
+      "--pack-destination",
+      packDir,
+      "--loglevel",
+      "warn",
+    ],
+    {
+      cwd: root,
+      stdio: ["ignore", "ignore", "inherit"],
+    },
+  );
+  const tarballs = readdirSync(packDir).filter((name) => name.endsWith(".tgz"));
+  const [tarball] = tarballs;
+  if (tarball === undefined || tarballs.length !== 1) {
+    throw new Error(
+      `Expected one tarball from npm pack, found ${String(tarballs.length)}`,
+    );
+  }
 
   rmSync(output, { recursive: true, force: true });
   mkdirSync(output, { recursive: true });
