@@ -2,10 +2,10 @@
 #
 # One file, on purpose. npm configures a trusted publisher *per package* and
 # PyPI configures one per project, so the workflow filename is a string that has
-# to match in five separate places (`@octogen-ai/sdk`, `@storerouter/cli`,
-# `octogen-ai-sdk`, `langchain-storerouter`, `storerouter`). One filename means
-# one string to get right; five files would mean five, and a typo only surfaces
-# when a release fails.
+# to match in six separate places (`@octogen-ai/sdk`, `@storerouter/sdk`,
+# `@storerouter/cli`, `octogen-ai-sdk`, `langchain-storerouter`, `storerouter`).
+# One filename means one string to get right; six files would mean six, and a
+# typo only surfaces when a release fails.
 #
 # Nothing here holds a registry token. Both registries authenticate this
 # workflow over OIDC ("trusted publishing"), which also attaches a provenance
@@ -22,6 +22,7 @@ on:
   push:
     tags:
       - "sdk-ts-v*" # @octogen-ai/sdk
+      - "storerouter-ts-v*" # @storerouter/sdk (the same SDK under the StoreRouter name)
       - "sdk-py-v*" # octogen-ai-sdk
       - "cli-v*" # @storerouter/cli
       - "langchain-v*" # langchain-storerouter
@@ -74,7 +75,7 @@ jobs:
         run: |
           set -euo pipefail
           case "$GITHUB_REF_NAME" in
-            sdk-ts-v*) manifest=$(node -p "require('./sdks/typescript/package.json').version") ;;
+            sdk-ts-v*|storerouter-ts-v*) manifest=$(node -p "require('./sdks/typescript/package.json').version") ;;
             cli-v*)    manifest=$(node -p "require('./cli/package.json').version") ;;
             sdk-py-v*) manifest=$(grep -m1 '^version' sdks/python/pyproject.toml | cut -d'"' -f2) ;;
             langchain-v*) manifest=$(grep -m1 '^version' integrations/langchain/pyproject.toml | cut -d'"' -f2) ;;
@@ -118,7 +119,8 @@ jobs:
     if: startsWith(github.ref_name, 'sdk-ts-v')
     needs: verify
     runs-on: ubuntu-latest
-    # The `npm` environment restricts publishing to the sdk-ts-v*/cli-v* tags.
+    # The `npm` environment restricts publishing to the sdk-ts-v*,
+    # storerouter-ts-v* and cli-v* tags.
     # Releases publish after verification without manual approval. The
     # environment also narrows the OIDC subject to
     # `repo:octogen-ai/octogen-dev:environment:npm`, so the registry's trusted
@@ -145,6 +147,59 @@ jobs:
       - run: npm run build
       - name: Publish
         run: npm publish --workspace @octogen-ai/sdk
+
+  publish-storerouter-sdk-npm:
+    name: Publish @storerouter/sdk
+    # @storerouter/sdk is @octogen-ai/sdk under the StoreRouter name: the same
+    # code and version, renamed by tools/release/stage-storerouter-sdk.ts.
+    # Release order: push sdk-ts-v<x> first, then storerouter-ts-v<x> on a
+    # commit whose sdks/typescript is identical to that tag's. The check below
+    # enforces that, so the two packages can never differ at one version.
+    if: startsWith(github.ref_name, 'storerouter-ts-v')
+    needs: verify
+    runs-on: ubuntu-latest
+    environment: npm
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # the source check below compares with the sdk-ts-v tag
+      - name: Same SDK source as the matching @octogen-ai/sdk release
+        env:
+          VERSION: ${{ needs.verify.outputs.version }}
+        run: |
+          set -euo pipefail
+          source_tag="sdk-ts-v$VERSION"
+          if ! git rev-parse -q --verify "refs/tags/$source_tag" >/dev/null; then
+            echo "::error::$source_tag does not exist. Release @octogen-ai/sdk $VERSION first."
+            exit 1
+          fi
+          if ! git diff --quiet "$source_tag" HEAD -- sdks/typescript; then
+            echo "::error::sdks/typescript changed since $source_tag. Tag a commit whose SDK matches $source_tag, or release a new SDK version first."
+            git diff --stat "$source_tag" HEAD -- sdks/typescript
+            exit 1
+          fi
+          echo "sdks/typescript matches $source_tag"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+          registry-url: https://registry.npmjs.org
+      - name: Use an npm that supports trusted publishing
+        run: |
+          npm install -g npm@latest
+          npm --version
+      - run: npm ci
+      - run: npm run build
+      - name: Stage the renamed package
+        run: npx tsx tools/release/stage-storerouter-sdk.ts "$RUNNER_TEMP/storerouter-sdk"
+      # Published from outside the workspace, so npm reads only the staged
+      # package.json (name, version, publishConfig) and nothing from the root.
+      - name: Publish
+        working-directory: ${{ runner.temp }}/storerouter-sdk
+        run: npm publish
 
   publish-cli-npm:
     name: Publish @storerouter/cli

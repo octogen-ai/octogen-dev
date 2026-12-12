@@ -6,6 +6,8 @@
   },
   "include": [
     "tests/contract/**/*.ts",
+    "tests/release/**/*.ts",
+    "tools/release/**/*.ts",
     "vitest.config.ts",
     "vitest.published.config.ts"
   ]

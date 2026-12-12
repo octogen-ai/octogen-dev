@@ -63,11 +63,20 @@ jobs:
       - name: Typecheck
         run: npm run typecheck
       # `npm run test` runs each workspace's suite and then the hermetic
-      # cross-language contract tests in `tests/contract`.
+      # cross-language contract tests in `tests/contract` and the release
+      # tooling tests in `tests/release`.
       - name: Tests
         run: npm run test
       - name: Build
         run: npm run build
+      # The release job publishes @storerouter/sdk from this staging step, so
+      # a README or manifest change that breaks the renaming fails here first.
+      - name: Stage @storerouter/sdk
+        run: |
+          set -euo pipefail
+          npx tsx tools/release/stage-storerouter-sdk.ts "$RUNNER_TEMP/storerouter-sdk"
+          cd "$RUNNER_TEMP/storerouter-sdk"
+          npm pack --dry-run --json | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const [p]=JSON.parse(s);if(p.name!=="@storerouter/sdk")throw new Error(p.name);console.log(p.name+"@"+p.version+": "+p.entryCount+" files")})'
 
   python:
     name: Python SDK (Python ${{ matrix.python-version }})
