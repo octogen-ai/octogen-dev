@@ -185,6 +185,7 @@ from octogen_ai_sdk.request_context import (
     RequestVisitor,
     VisitorClassification,
 )
+from octogen_ai_sdk.taxonomy import category_filter_facets
 
 __all__ = [
     "InvalidRequestContext",
@@ -358,6 +359,7 @@ __all__ = [
     "ValidationErrorModel",
     "VideoView",
     "autosubscribe_bigquery_listings",
+    "category_filter_facets",
     "is_host_covered",
     "normalize_host",
     "parse_listing_resource",

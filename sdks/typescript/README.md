@@ -161,7 +161,11 @@ for (const product of similar.items) {
 }
 ```
 
+Ranked categories are browse suggestions and can be empty. For automatic filtering, `categoryFilterFacets` uses the supported category or parent in `filterDecision`. If the API abstains or omits the decision, it returns no category facets. Keep the original query and set `understand: false` to apply only your explicit filters. Query forwarding requires SDK 0.18.0 or later.
+
 ```ts
+import { categoryFilterFacets } from "@octogen-ai/sdk";
+
 const groups = await client.listCatalogs({ limit: 1 });
 console.log(groups.taxonomyRootCounts?.map((root) => [root.name, root.catalogCount]));
 
@@ -171,14 +175,17 @@ for await (const page of client.iterCatalogPages({ q: "allbirds" })) {
   }
 }
 
-// A shopper's words to a category filter: Sofas comes first.
-const [sofas] = (await client.listTaxonomyCategories({ q: "couch", limit: 1 }))
-  .categories;
-const velvetSofas = await client.searchProducts({
-  q: "velvet",
-  facets: sofas?.facets ?? [],
+const query = "oxford shoes";
+const found = await client.listTaxonomyCategories({
+  q: query,
+  parent: "Apparel & Accessories > Shoes",
 });
-console.log(velvetSofas.total?.value);
+const shoes = await client.searchProducts({
+  q: query,
+  understand: false,
+  facets: categoryFilterFacets(found),
+});
+console.log(shoes.total?.value);
 
 const clothing = (
   await client.listTaxonomyCategories({ parent: "Apparel & Accessories" })

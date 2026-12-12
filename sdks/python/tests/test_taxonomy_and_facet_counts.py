@@ -25,6 +25,7 @@ from octogen_ai_sdk import (
     TaxonomyColorFacet,
     TaxonomyColorFamilyFacet,
     TaxonomyColors,
+    category_filter_facets,
 )
 from pydantic import ValidationError
 
@@ -185,6 +186,46 @@ async def test_list_taxonomy_categories_finds_categories_by_name() -> None:
     assert page.categories[0].name == "Sofas"
 
 
+@pytest.mark.parametrize(
+    ("decision", "suggestions", "expected"),
+    [
+        ({"kind": "parent", "category": CLOTHING}, [DRESSES], CLOTHING["facets"]),
+        ({"kind": "matched", "category": DRESSES}, [], DRESSES_FACETS),
+        ({"kind": "abstain", "category": None}, [DRESSES], []),
+        (None, [], []),
+        ({}, [DRESSES], []),  # Older server: decision omitted.
+    ],
+)
+@respx.mock
+async def test_category_filter_guides_search(decision, suggestions, expected) -> None:
+    query = "cotton dress"
+    body = {
+        "taxonomyVersion": "v4",
+        "parent": CLOTHING,
+        "categories": suggestions,
+        "total": len(suggestions),
+        "nextOffset": None,
+    }
+    if decision != {}:
+        body["filterDecision"] = {**decision, "query": query} if decision else None
+    lookup = respx.get(f"{BASE_URL}/taxonomy/categories").mock(
+        return_value=httpx.Response(200, json=body)
+    )
+    search = respx.post(f"{BASE_URL}/products/search").mock(
+        return_value=httpx.Response(200, json={"items": [], "nextCursor": None})
+    )
+    async with OctogenClient(api_key="key") as client:
+        page = await client.list_taxonomy_categories(q=query, parent=CLOTHING_PATH)
+        await client.search_products(
+            q=query, understand=False, facets=category_filter_facets(page)
+        )
+
+    assert lookup.calls.last.request.url.params["q"] == query
+    assert _body(search)["q"] == query
+    assert _body(search)["understand"] is False
+    assert _body(search).get("facets", []) == expected
+
+
 @respx.mock
 async def test_list_taxonomy_colors_returns_families_and_shades() -> None:
     route = respx.get(f"{BASE_URL}/taxonomy/colors").mock(
@@ -301,7 +342,8 @@ async def test_a_categorys_facets_go_back_into_search_unchanged() -> None:
 
     async with OctogenClient(api_key="key") as client:
         page = await client.list_taxonomy_categories(parent=CLOTHING_PATH)
-        await client.search_products(facets=page.categories[0].facets)
+        selected = next(node for node in page.categories if node.id == DRESSES_ID)
+        await client.search_products(facets=selected.facets)
 
     assert _body(search)["facets"] == DRESSES_FACETS
 

@@ -1,5 +1,9 @@
 # Changelog — `octogen-ai-sdk`
 
+## 0.22.0 — pending release
+
+- Category rankings can change and queries can return zero suggestions, especially when only audience words match. Indexing the first result can select an unrelated filter or fail on an empty page. Use `category_filter_facets(page)` to apply a supported category or parent. An absent or abstaining decision leaves the original product query free of automatic category filters.
+
 ## 0.21.0 — 2026-12-08
 
 - `list_taxonomy_categories()` takes `q`: words that name a category, such as

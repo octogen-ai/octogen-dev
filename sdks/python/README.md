@@ -182,12 +182,15 @@ async with OctogenClient(base_url="https://api.storerouter.ai/v1") as client:
 ```
 
 ```python
+from octogen_ai_sdk import OctogenClient, category_filter_facets
+
 async with OctogenClient() as client:
-    # A shopper's words to a category filter: Sofas comes first.
-    found = await client.list_taxonomy_categories(q="couch", limit=1)
-    sofas = found.categories[0]
-    page = await client.search_products(q="velvet", facets=sofas.facets)
+    query = "oxford shoes"
+    found = await client.list_taxonomy_categories(q=query, parent="Apparel & Accessories > Shoes")
+    page = await client.search_products(q=query, understand=False, facets=category_filter_facets(found))
 ```
+
+Ranked categories are browse suggestions and can be empty. For automatic filtering, the helper uses the supported category or parent in `filterDecision`. If the API abstains or omits the decision, it returns no category facets. Keeping the original query and setting `understand=False` searches the phrase with only your explicit filters.
 
 ```python
 async with OctogenClient() as client:
