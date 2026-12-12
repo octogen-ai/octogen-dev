@@ -69,7 +69,8 @@ export const GLOBAL_FLAGS: FlagSpecs = Object.freeze({
     placeholder: "path",
   },
   timeout: {
-    describe: "Per-request timeout in seconds.",
+    describe:
+      "Per-request timeout in seconds. Default: 190 for lookup and parse, 30 for every other command.",
     kind: "number",
     placeholder: "seconds",
   },

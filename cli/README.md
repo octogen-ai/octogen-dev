@@ -121,6 +121,11 @@ storerouter lookup https://www.etro.com/us-en/cashmere-overshirt-MRBA008599TU2K3
 Exit `6` means the server looked and found nothing _for this URL_ — which is not
 proof that every product from the merchant is unavailable.
 
+Without `--timeout`, `lookup` and `parse` wait 190 seconds for an answer,
+because a lookup that resolves the product on demand can take up to 180
+seconds. Every other command waits 30 seconds. `--timeout <seconds>` sets the
+wait for any command.
+
 ### `storerouter search [query]`
 
 ```bash

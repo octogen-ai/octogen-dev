@@ -99,7 +99,7 @@ wheels = [
 
 [[package]]
 name = "octogen-ai-sdk"
-version = "0.21.0"
+version = "0.22.0"
 source = { editable = "../python" }
 dependencies = [
     { name = "httpx" },

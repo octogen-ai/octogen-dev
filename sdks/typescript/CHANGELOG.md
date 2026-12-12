@@ -1,7 +1,13 @@
 # Changelog — `@octogen-ai/sdk`
 
-## Unreleased
+## 0.18.0 — 2026-12-12
 
+- `lookupProduct` and `parseProductAlias` wait 190 seconds by default
+  (`DEFAULT_LOOKUP_TIMEOUT_MS`), because a lookup that resolves a product on
+  demand can take up to 180 seconds. Every other method still waits 30
+  seconds. A client `timeoutMs` now applies to every method, lookup included.
+- Every method takes a per-call `timeoutMs` in its options, as does
+  `fetchRaw`. It wins over the client's `timeoutMs` and the default.
 - `listTaxonomyCategories()` takes `q`: words that name a category, such as
   `"couch"` or `"chelsea boots"`, return the categories they name, best match
   first. With `parent`, only its descendants are searched. No match is an

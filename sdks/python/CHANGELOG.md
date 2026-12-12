@@ -1,5 +1,14 @@
 # Changelog — `octogen-ai-sdk`
 
+## 0.22.0 — 2026-12-12
+
+- `lookup_product`, `lookup_product_markdown` and `parse_product_alias` wait
+  190 seconds by default (`DEFAULT_LOOKUP_TIMEOUT`), because a lookup that
+  resolves a product on demand can take up to 180 seconds. Every other
+  operation still waits 30 seconds. A `timeout` passed to `OctogenClient(...)`,
+  or an injected `http_client`, applies to every operation, lookup included; a
+  per-call `timeout` always wins.
+
 ## 0.21.0 — 2026-12-08
 
 - `list_taxonomy_categories()` takes `q`: words that name a category, such as

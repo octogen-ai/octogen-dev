@@ -36,6 +36,11 @@ export interface RequestContext extends RequestContextDefaults {
 export interface RequestOptions {
   /** Omit to inherit stable defaults; null suppresses the whole header. */
   context?: RequestContext | null;
+  /**
+   * How long this call waits, in milliseconds. Overrides the client's
+   * `timeoutMs` and the per-operation default.
+   */
+  timeoutMs?: number;
 }
 
 export const REQUEST_CONTEXT_HEADER = "X-Octogen-Request-Context";

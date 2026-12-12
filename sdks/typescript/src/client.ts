@@ -74,7 +74,12 @@ import { EmbeddingColumn } from "./models.js";
 
 export const DEFAULT_BASE_URL = "https://api.storerouter.ai/v1";
 export const DEFAULT_TIMEOUT_MS = 30_000;
-export const SDK_VERSION = "0.17.0";
+/**
+ * How long product lookup and parse wait when neither the call nor the client
+ * sets `timeoutMs`: Platform may resolve a product on demand for up to 180 s.
+ */
+export const DEFAULT_LOOKUP_TIMEOUT_MS = 190_000;
+export const SDK_VERSION = "0.18.0";
 export const USER_AGENT = `octogen-ai-sdk-typescript/${SDK_VERSION}`;
 
 /**
@@ -106,9 +111,20 @@ export const KEYLESS_TRIAL_OPERATIONS: readonly OperationId[] = Object.freeze([
   "searchProducts",
 ]);
 
+/** Operations that wait {@link DEFAULT_LOOKUP_TIMEOUT_MS} by default. */
+const LOOKUP_OPERATIONS: ReadonlySet<OperationId> = new Set<OperationId>([
+  "lookupProduct",
+  "parseProductAlias",
+]);
+
 export interface OctogenClientOptions {
   apiKey?: string;
   baseUrl?: string;
+  /**
+   * How long every call waits, in milliseconds. Unset, product lookup and
+   * parse wait {@link DEFAULT_LOOKUP_TIMEOUT_MS} and every other operation
+   * {@link DEFAULT_TIMEOUT_MS}. A call's own `timeoutMs` wins over this.
+   */
   timeoutMs?: number;
   fetch?: FetchLike;
   /**
@@ -130,7 +146,7 @@ export class OctogenClient {
   private readonly apiKey: string | undefined;
   private readonly baseUrl: string;
   private readonly fetchFn: FetchLike;
-  private readonly timeoutMs: number;
+  private readonly timeoutMs: number | undefined;
   private readonly defaultContext: Record<string, unknown> | undefined;
 
   constructor(options: OctogenClientOptions = {}) {
@@ -143,7 +159,7 @@ export class OctogenClient {
     this.apiKey = resolvedApiKey === "" ? undefined : resolvedApiKey;
     this.baseUrl = trimTrailingSlash(options.baseUrl ?? DEFAULT_BASE_URL);
     this.fetchFn = options.fetch ?? globalThis.fetch.bind(globalThis);
-    this.timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+    this.timeoutMs = options.timeoutMs;
   }
 
   /** True when this client sends no credential — the keyless trial. */
@@ -171,7 +187,11 @@ export class OctogenClient {
     if (options.matchMode !== undefined) {
       body.matchMode = options.matchMode;
     }
-    const data = await this.json("lookupProduct", { context: options.context, body });
+    const data = await this.json("lookupProduct", {
+      context: options.context,
+      timeoutMs: options.timeoutMs,
+      body,
+    });
     return data as MerchantProductUrlLookupResponse;
   }
 
@@ -198,6 +218,7 @@ export class OctogenClient {
     }
     const data = await this.json("parseProductAlias", {
       context: options.context,
+      timeoutMs: options.timeoutMs,
       body,
     });
     return data as MerchantProductUrlLookupResponse;
@@ -223,6 +244,7 @@ export class OctogenClient {
     assertNonEmptyString(uuid, "uuid");
     const data = await this.json("retrieveProduct", {
       context: options.context,
+      timeoutMs: options.timeoutMs,
       pathParams: { uuid },
     });
     return data as ProductRetrieveResult;
@@ -246,6 +268,7 @@ export class OctogenClient {
     for (const uuid of uuids) assertNonEmptyString(uuid, "uuids[]");
     const data = await this.json("retrieveProducts", {
       context: options.context,
+      timeoutMs: options.timeoutMs,
       body: { uuids: [...uuids] },
     });
     return data as ProductRetrieveBatchResponse;
@@ -270,6 +293,7 @@ export class OctogenClient {
     }
     const data = await this.json("resolveProductFromHtml", {
       context: options.context,
+      timeoutMs: options.timeoutMs,
       body,
     });
     return data as MerchantProductUrlLookupResponse;
@@ -283,7 +307,10 @@ export class OctogenClient {
    * key material — only the key id and its non-secret display prefix.
    */
   async getMe(options: RequestOptions = {}): Promise<MeResponse> {
-    const data = await this.json("getMe", { context: options.context });
+    const data = await this.json("getMe", {
+      context: options.context,
+      timeoutMs: options.timeoutMs,
+    });
     return data as MeResponse;
   }
 
@@ -308,6 +335,7 @@ export class OctogenClient {
     }
     const data = await this.json("getStore", {
       context: options.context,
+      timeoutMs: options.timeoutMs,
       pathParams: { domain: host },
     });
     return data as StoreCoverageResponse;
@@ -331,6 +359,7 @@ export class OctogenClient {
     if (params.limit !== undefined) body.limit = params.limit;
     const data = await this.json("searchStores", {
       context: options.context,
+      timeoutMs: options.timeoutMs,
       body,
     });
     return data as StoreSearchResponse;
@@ -352,6 +381,7 @@ export class OctogenClient {
     if (params.limit !== undefined) body.limit = params.limit;
     const data = await this.json("searchSimilarStores", {
       context: options.context,
+      timeoutMs: options.timeoutMs,
       body,
     });
     return data as StoreSearchResponse;
@@ -370,6 +400,7 @@ export class OctogenClient {
     assertNonEmptyString(prefix.trim(), "prefix");
     const data = await this.json("searchBrandPrefix", {
       context: options.context,
+      timeoutMs: options.timeoutMs,
       query: { prefix, limit: params.limit },
     });
     return data as string[];
@@ -416,6 +447,7 @@ export class OctogenClient {
     if (params.limit !== undefined) body.limit = params.limit;
     const data = await this.json("searchBrandsFromText", {
       context: options.context,
+      timeoutMs: options.timeoutMs,
       body,
     });
     return data as SimilarBrandsResponse;
@@ -440,6 +472,7 @@ export class OctogenClient {
     if (params.limit !== undefined) body.limit = params.limit;
     const data = await this.json("searchSimilarBrands", {
       context: options.context,
+      timeoutMs: options.timeoutMs,
       body,
     });
     return data as SimilarBrandsResponse;
@@ -451,6 +484,7 @@ export class OctogenClient {
   ): Promise<BrandDirectoryResponse> {
     return (await this.json("getBrandDirectory", {
       context: options.context,
+      timeoutMs: options.timeoutMs,
     })) as BrandDirectoryResponse;
   }
 
@@ -461,6 +495,7 @@ export class OctogenClient {
   ): Promise<BrandDetailsView> {
     return (await this.json("getBrandDetails", {
       context: options.context,
+      timeoutMs: options.timeoutMs,
       pathParams: { brand },
     })) as BrandDetailsView;
   }
@@ -472,6 +507,7 @@ export class OctogenClient {
   ): Promise<BrandCoverageResponse> {
     return (await this.json("getBrandCoverage", {
       context: options.context,
+      timeoutMs: options.timeoutMs,
       pathParams: { brand },
     })) as BrandCoverageResponse;
   }
@@ -489,6 +525,7 @@ export class OctogenClient {
   ): Promise<BrandProductsPage> {
     const data = await this.json("browseBrandProducts", {
       context: options.context,
+      timeoutMs: options.timeoutMs,
       pathParams: { brand },
       query: { limit: params.limit, offset: params.offset },
     });
@@ -506,6 +543,7 @@ export class OctogenClient {
   ): Promise<BrandTopCategoriesPage> {
     const data = await this.json("getBrandTopCategories", {
       context: options.context,
+      timeoutMs: options.timeoutMs,
       pathParams: { brand },
       query: { minLevel: params.minLevel, limit: params.limit },
     });
@@ -525,7 +563,11 @@ export class OctogenClient {
     options: RequestOptions = {},
   ): Promise<ProgrammaticProductSearchPage> {
     const body = toSearchPayload(params);
-    const data = await this.json("searchProducts", { context: options.context, body });
+    const data = await this.json("searchProducts", {
+      context: options.context,
+      timeoutMs: options.timeoutMs,
+      body,
+    });
     return data as ProgrammaticProductSearchPage;
   }
 
@@ -544,6 +586,7 @@ export class OctogenClient {
     const body = toFacetCountsPayload(params);
     const data = await this.json("countProductFacets", {
       context: options.context,
+      timeoutMs: options.timeoutMs,
       body,
     });
     return data as ProgrammaticFacetCountsResponse;
@@ -565,6 +608,7 @@ export class OctogenClient {
   ): Promise<ProgrammaticCatalogPage> {
     const data = await this.json("listCatalogs", {
       context: options.context,
+      timeoutMs: options.timeoutMs,
       query: {
         q: params.q,
         taxonomyRoot: params.taxonomyRoot,
@@ -619,6 +663,7 @@ export class OctogenClient {
   ): Promise<TaxonomyCategoryPage> {
     const data = await this.json("listTaxonomyCategories", {
       context: options.context,
+      timeoutMs: options.timeoutMs,
       query: {
         parent: params.parent,
         q: params.q,
@@ -635,7 +680,10 @@ export class OctogenClient {
    * unchanged, such as `{ name: "color", values: ["navy"] }`.
    */
   async listTaxonomyColors(options: RequestOptions = {}): Promise<TaxonomyColors> {
-    const data = await this.json("listTaxonomyColors", { context: options.context });
+    const data = await this.json("listTaxonomyColors", {
+      context: options.context,
+      timeoutMs: options.timeoutMs,
+    });
     return data as TaxonomyColors;
   }
 
@@ -651,6 +699,7 @@ export class OctogenClient {
     assertNonEmptyString(category.trim(), "category");
     const data = await this.json("listTaxonomyAttributes", {
       context: options.context,
+      timeoutMs: options.timeoutMs,
       query: { category, offset: params.offset, limit: params.limit },
     });
     return data as TaxonomyAttributePage;
@@ -667,6 +716,7 @@ export class OctogenClient {
   ): Promise<TaxonomyAttributeValuePage> {
     const data = await this.json("listTaxonomyAttributeValues", {
       context: options.context,
+      timeoutMs: options.timeoutMs,
       pathParams: { handle },
       query: { offset: params.offset, limit: params.limit },
     });
@@ -680,6 +730,7 @@ export class OctogenClient {
     const body = toMoreLikeThisPayload(params);
     const data = await this.json("moreLikeThisProducts", {
       context: options.context,
+      timeoutMs: options.timeoutMs,
       body,
     });
     return data as MoreLikeThisProductsResponse;
@@ -693,6 +744,7 @@ export class OctogenClient {
     assertNonEmptyString(name, "name");
     const data = await this.json("createUrlList", {
       context: options.context,
+      timeoutMs: options.timeoutMs,
       body: { name },
     });
     return data as CoverageUrlList;
@@ -705,6 +757,7 @@ export class OctogenClient {
   ): Promise<CoverageUrlListPage> {
     const data = await this.json("listUrlLists", {
       context: options.context,
+      timeoutMs: options.timeoutMs,
       query: { cursor: params.cursor, limit: params.limit },
     });
     return data as CoverageUrlListPage;
@@ -717,6 +770,7 @@ export class OctogenClient {
   ): Promise<CoverageUrlList> {
     const data = await this.json("getUrlList", {
       context: options.context,
+      timeoutMs: options.timeoutMs,
       pathParams: { urlListId },
     });
     return data as CoverageUrlList;
@@ -732,6 +786,7 @@ export class OctogenClient {
   ): Promise<CoverageUrlList> {
     const data = await this.json("deleteUrlList", {
       context: options.context,
+      timeoutMs: options.timeoutMs,
       pathParams: { urlListId },
     });
     return data as CoverageUrlList;
@@ -746,6 +801,7 @@ export class OctogenClient {
     assertUrlBatch(urls);
     const data = await this.json("addUrlListUrls", {
       context: options.context,
+      timeoutMs: options.timeoutMs,
       body: { urls },
       pathParams: { urlListId },
     });
@@ -761,6 +817,7 @@ export class OctogenClient {
     assertUrlBatch(urls);
     const data = await this.json("removeUrlListUrls", {
       context: options.context,
+      timeoutMs: options.timeoutMs,
       body: { urls },
       pathParams: { urlListId },
     });
@@ -776,6 +833,7 @@ export class OctogenClient {
     assertUrlBatch(urls);
     const data = await this.json("checkUrlListUrls", {
       context: options.context,
+      timeoutMs: options.timeoutMs,
       body: { urls },
       pathParams: { urlListId },
     });
@@ -790,6 +848,7 @@ export class OctogenClient {
   ): Promise<CoverageUrlListUrlsPage> {
     const data = await this.json("listUrlListUrls", {
       context: options.context,
+      timeoutMs: options.timeoutMs,
       pathParams: { urlListId },
       query: { cursor: params.cursor, limit: params.limit },
     });
@@ -823,11 +882,14 @@ export class OctogenClient {
       body?: unknown;
       headers?: Record<string, string>;
       query?: Record<string, string | number | undefined>;
+      timeoutMs?: number;
     } = {},
   ): Promise<RawResponse> {
     assertNonEmptyString(path.trim(), "path");
+    assertTimeoutMs(options.timeoutMs);
     const { data, response } = await this.send({
       context: options.context,
+      timeoutMs: options.timeoutMs ?? this.timeoutMs ?? DEFAULT_TIMEOUT_MS,
       body: options.body,
       headers: options.headers,
       method,
@@ -857,11 +919,19 @@ export class OctogenClient {
       headers?: Record<string, string>;
       pathParams?: Record<string, string>;
       query?: Record<string, string | number | undefined>;
+      timeoutMs?: number | undefined;
     } = {},
   ): Promise<{ data: unknown; response: Response }> {
+    assertTimeoutMs(options.timeoutMs);
     const operation = OPERATIONS[operationId];
     return this.send({
       context: options.context,
+      timeoutMs:
+        options.timeoutMs ??
+        this.timeoutMs ??
+        (LOOKUP_OPERATIONS.has(operationId)
+          ? DEFAULT_LOOKUP_TIMEOUT_MS
+          : DEFAULT_TIMEOUT_MS),
       body: options.body,
       headers: options.headers,
       method: operation.method,
@@ -878,6 +948,7 @@ export class OctogenClient {
     method: HttpMethod;
     path: string;
     query?: Record<string, string | number | undefined> | undefined;
+    timeoutMs: number;
   }): Promise<{ data: unknown; response: Response }> {
     const encodedContext = contextHeader(this.defaultContext, options.context);
     const headers: Record<string, string> = {};
@@ -896,7 +967,7 @@ export class OctogenClient {
     const controller = new AbortController();
     const timeout = setTimeout(() => {
       controller.abort();
-    }, this.timeoutMs);
+    }, options.timeoutMs);
 
     try {
       const init: RequestInit = {
@@ -943,6 +1014,7 @@ export class OctogenClient {
       body?: object;
       pathParams?: Record<string, string>;
       query?: Record<string, string | number | undefined>;
+      timeoutMs?: number | undefined;
     } = {},
   ): Promise<unknown> {
     const { data } = await this.request(operationId, options);
@@ -1050,6 +1122,13 @@ function readEnvApiKey(): string | undefined {
 
 function trimTrailingSlash(value: string): string {
   return value.replace(/\/+$/, "");
+}
+
+/** A per-call `timeoutMs`, when given, is a positive finite number. */
+function assertTimeoutMs(value: number | undefined): void {
+  if (value !== undefined && !(Number.isFinite(value) && value > 0)) {
+    throw new TypeError("timeoutMs must be a positive number of milliseconds");
+  }
 }
 
 function assertNonEmptyString(value: string, fieldName: string): void {

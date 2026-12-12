@@ -11,6 +11,7 @@ import warnings
 from collections.abc import AsyncIterator, Sequence
 from datetime import UTC, datetime
 from email.utils import parsedate_to_datetime
+from enum import Enum
 from pprint import pformat
 from types import TracebackType
 from typing import Any, Literal, Self, TypeVar
@@ -93,6 +94,9 @@ from octogen_ai_sdk.request_context import (
 
 DEFAULT_BASE_URL = "https://api.octogen.ai/v1"
 DEFAULT_TIMEOUT = 30.0
+#: Product lookup and parse wait this long when neither the call nor the client
+#: sets a timeout: Platform may resolve a product on demand for up to 180 s.
+DEFAULT_LOOKUP_TIMEOUT = 190.0
 PACKAGE_NAME = "octogen-ai-sdk"
 
 #: The environment variable every Octogen document, skill, and CLI command
@@ -127,6 +131,13 @@ _ERROR_CLASSES: dict[int, type[OctogenAPIError]] = {
 _warned_deprecated_api_key_env_var = False
 
 
+class _TimeoutUnset(Enum):
+    DEFAULT = "default"
+
+
+_TIMEOUT_UNSET = _TimeoutUnset.DEFAULT
+
+
 #: A facet as a method accepts it: a :class:`Facet`, a ``{"name", "values"}``
 #: dict, or a facet a response returned, such as a ``TaxonomyCategory``'s.
 FacetInput = Facet | BaseModel | dict[str, Any]
@@ -144,7 +155,7 @@ def _package_version() -> str:
     try:
         return metadata.version(PACKAGE_NAME)
     except metadata.PackageNotFoundError:
-        return "0.21.0"
+        return "0.22.0"
 
 
 USER_AGENT = f"octogen-ai-sdk-python/{_package_version()}"
@@ -167,10 +178,18 @@ class OctogenClient:
         *,
         api_key: str | None = None,
         base_url: str = DEFAULT_BASE_URL,
-        timeout: float | httpx.Timeout = DEFAULT_TIMEOUT,
+        timeout: float | httpx.Timeout | None | _TimeoutUnset = _TIMEOUT_UNSET,
         http_client: httpx.AsyncClient | None = None,
         default_context: RequestContextDefaults | None = None,
     ) -> None:
+        """Create a client.
+
+        ``timeout`` defaults to :data:`DEFAULT_TIMEOUT` (30 s) for every
+        operation except product lookup and parse, which default to
+        :data:`DEFAULT_LOOKUP_TIMEOUT` (190 s). A ``timeout`` you pass here, or
+        an ``http_client`` you inject, applies to every operation, lookup
+        included. A per-call ``timeout`` always wins.
+        """
         resolved_api_key = api_key or _read_env_api_key()
         if not resolved_api_key:
             raise MissingAPIKeyError(
@@ -181,7 +200,16 @@ class OctogenClient:
         self._api_key = resolved_api_key
         self._base_url = base_url.rstrip("/")
         self._owns_client = http_client is None
-        self._client = http_client or httpx.AsyncClient(timeout=timeout)
+        # Lookup keeps its longer default only while the SDK owns the timeout:
+        # a client timeout or an injected client is the caller's choice.
+        self._lookup_timeout: Timeout | None = (
+            DEFAULT_LOOKUP_TIMEOUT
+            if timeout is _TIMEOUT_UNSET and http_client is None
+            else None
+        )
+        self._client = http_client or httpx.AsyncClient(
+            timeout=DEFAULT_TIMEOUT if timeout is _TIMEOUT_UNSET else timeout
+        )
 
     async def __aenter__(self) -> Self:
         return self
@@ -229,7 +257,10 @@ class OctogenClient:
             request=request,
         )
         data = await self._json(
-            "lookupProduct", json=body, context=context, timeout=timeout
+            "lookupProduct",
+            json=body,
+            context=context,
+            timeout=self._lookup_timeout if timeout is None else timeout,
         )
         return MerchantProductUrlLookupResponse.model_validate(data)
 
@@ -266,7 +297,7 @@ class OctogenClient:
             json=body,
             headers={"Accept": "text/markdown"},
             context=context,
-            timeout=timeout,
+            timeout=self._lookup_timeout if timeout is None else timeout,
         )
         headers = response.headers
         media_type = headers.get("content-type", "").split(";", 1)[0].strip()
@@ -311,7 +342,10 @@ class OctogenClient:
             request=request,
         )
         data = await self._json(
-            "parseProductAlias", json=body, context=context, timeout=timeout
+            "parseProductAlias",
+            json=body,
+            context=context,
+            timeout=self._lookup_timeout if timeout is None else timeout,
         )
         return MerchantProductUrlLookupResponse.model_validate(data)
 
