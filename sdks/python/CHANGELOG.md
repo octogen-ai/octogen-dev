@@ -1,6 +1,6 @@
 # Changelog — `octogen-ai-sdk`
 
-## Unreleased
+## 0.23.0 — 2026-12-17
 
 - `find_products_by_image` finds listings from a photo with an optional brand.
 - Search supports `in_stock_only=True`. Product enrichment exposes `all_colors`.
