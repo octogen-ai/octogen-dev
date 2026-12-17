@@ -5,6 +5,7 @@ import {
   snapshotDefaults,
 } from "./request-context.js";
 import {
+  InvalidImageRequest,
   MissingAPIKeyError,
   OctogenAPIError,
   OctogenAuthenticationError,
@@ -34,6 +35,8 @@ import type {
   StoreCoverageResponse,
   StoreSearchRequest,
   StoreSearchResponse,
+  FindByImageRequest,
+  FindByImageResponse,
   GetBrandTopCategoriesParams,
   ListCatalogsParams,
   ListTaxonomyCategoriesParams,
@@ -569,6 +572,58 @@ export class OctogenClient {
       body,
     });
     return data as ProgrammaticProductSearchPage;
+  }
+
+  /**
+   * Find up to ten listings from one image. A brand with no matches falls
+   * back to image-only search, reported in `brandStatus`.
+   */
+  async findProductsByImage(
+    { image, brand }: FindByImageRequest,
+    options: RequestOptions = {},
+  ): Promise<FindByImageResponse> {
+    if (Object.keys(image).length !== 1) {
+      throw new InvalidImageRequest("Supply exactly one of image.url or image.b64");
+    }
+    if (typeof image.url === "string") {
+      const url = image.url;
+      if (url.length > 2048 || !/^https:\/\/[^/]/iu.test(url) || /[\s#\\]/u.test(url)) {
+        throw new InvalidImageRequest("Use a direct HTTPS image URL");
+      }
+      let parsed: URL;
+      try {
+        parsed = new URL(url);
+      } catch {
+        throw new InvalidImageRequest("Use a direct HTTPS image URL");
+      }
+      if (parsed.port || parsed.username || parsed.password) {
+        throw new InvalidImageRequest("Use HTTPS port 443 without credentials");
+      }
+    } else if (
+      typeof image.b64 !== "string" ||
+      !image.b64 ||
+      image.b64.startsWith("data:")
+    ) {
+      throw new InvalidImageRequest("Supply image.b64 without a data URI prefix");
+    }
+    if (
+      brand !== undefined &&
+      (typeof brand !== "string" ||
+        !brand.trim() ||
+        Array.from(brand).length > 128 ||
+        /[\p{C}\p{Zl}\p{Zp}]/u.test(brand))
+    ) {
+      throw new InvalidImageRequest(
+        "Supply a printable brand name of up to 128 characters",
+      );
+    }
+    if (this.isKeyless) throw new MissingAPIKeyError();
+    const data = await this.json("findProductsByImage", {
+      context: options.context,
+      timeoutMs: options.timeoutMs,
+      body: { image, brand: brand?.trim() },
+    });
+    return data as FindByImageResponse;
   }
 
   /**
@@ -1212,6 +1267,7 @@ function toSearchPayload(
   assertSearchControls(params);
 
   const payload: ProgrammaticProductSearchRequest = { limit };
+  if (params.inStockOnly !== undefined) payload.in_stock_only = params.inStockOnly;
   if (params.q !== undefined) {
     payload.q = params.q;
   }
@@ -1359,6 +1415,9 @@ function assertSearchControls(params: SearchProductsParams): void {
 
 const FACET_COUNT_NAMES: ReadonlySet<string> = new Set([
   "color_family",
+  "color",
+  "styles",
+  "tags",
   "category_path.depth_0",
 ]);
 
@@ -1435,7 +1494,7 @@ function toFacetCountsPayload(
     throw new TypeError("send attributes or deriveAttributes, not both");
   }
   if (params.facetNames?.some((name) => !FACET_COUNT_NAMES.has(name)) === true) {
-    throw new TypeError("facetNames accepts color_family and category_path.depth_0");
+    throw new TypeError(`facetNames accepts ${[...FACET_COUNT_NAMES].join(", ")}`);
   }
   if (
     params.facetNames?.length === 0 &&

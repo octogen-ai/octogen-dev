@@ -115,9 +115,17 @@ storerouter search --catalog macys --facet category_path.depth_2=boots --limit 1
   `value` to pass. Categories are `category_path.depth_0` to
   `category_path.depth_6`, and `brand_name` filters by brand.
 - With no query, `search` browses by the filters alone; it needs at least one
-  of `--catalog`, `--facet`, `--price-min` or `--price-max`.
+  of `--catalog`, `--facet`, `--price-min`, `--price-max` or `--in-stock-only`.
 - For the next page, pass `nextCursor` back with `--cursor`, keeping the same
   query and flags.
+
+## Find products in a photo
+
+Use `storerouter find-by-image --image <https-url> [--brand <name>]` with a
+direct public photo URL. For an image the user wants to send to StoreRouter,
+pipe standard base64 through `--image -`. This requires an eligible API key.
+Each successful search costs one More Like This unit, including empty results.
+If `brandStatus` is `fallback`, the results match the photo alone.
 
 ## Find similar products
 

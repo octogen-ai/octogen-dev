@@ -353,6 +353,195 @@ class EnrichmentAttributeValue(AttributeValue):
     )
 
 
+class EnrichmentColor(BaseModel):
+    model_config = ConfigDict(
+        extra="allow",
+        populate_by_name=True,
+    )
+    color: (
+        Literal[
+            "aliceblue",
+            "antiquewhite",
+            "aqua",
+            "aquamarine",
+            "azure",
+            "beige",
+            "bisque",
+            "black",
+            "blanchedalmond",
+            "blue",
+            "blueviolet",
+            "bronze",
+            "brown",
+            "burlywood",
+            "cadetblue",
+            "chartreuse",
+            "chocolate",
+            "coral",
+            "cornflowerblue",
+            "cornsilk",
+            "crimson",
+            "cyan",
+            "darkblue",
+            "darkcyan",
+            "darkgoldenrod",
+            "darkgray",
+            "darkgreen",
+            "darkgrey",
+            "darkkhaki",
+            "darkmagenta",
+            "darkolivegreen",
+            "darkorange",
+            "darkorchid",
+            "darkred",
+            "darksalmon",
+            "darkseagreen",
+            "darkslateblue",
+            "darkslategray",
+            "darkslategrey",
+            "darkturquoise",
+            "darkviolet",
+            "deeppink",
+            "deepskyblue",
+            "dimgray",
+            "dimgrey",
+            "dodgerblue",
+            "firebrick",
+            "floralwhite",
+            "forestgreen",
+            "fuchsia",
+            "gainsboro",
+            "ghostwhite",
+            "gold",
+            "goldenrod",
+            "gray",
+            "green",
+            "greenyellow",
+            "grey",
+            "honeydew",
+            "hotpink",
+            "indianred",
+            "indigo",
+            "ivory",
+            "khaki",
+            "lavender",
+            "lavenderblush",
+            "lawngreen",
+            "lemonchiffon",
+            "lightblue",
+            "lightcoral",
+            "lightcyan",
+            "lightgoldenrodyellow",
+            "lightgray",
+            "lightgreen",
+            "lightgrey",
+            "lightpink",
+            "lightsalmon",
+            "lightseagreen",
+            "lightskyblue",
+            "lightslategray",
+            "lightslategrey",
+            "lightsteelblue",
+            "lightyellow",
+            "lime",
+            "limegreen",
+            "linen",
+            "magenta",
+            "maroon",
+            "mediumaquamarine",
+            "mediumblue",
+            "mediumorchid",
+            "mediumpurple",
+            "mediumseagreen",
+            "mediumslateblue",
+            "mediumspringgreen",
+            "mediumturquoise",
+            "mediumvioletred",
+            "midnightblue",
+            "mintcream",
+            "mistyrose",
+            "multi",
+            "moccasin",
+            "navajowhite",
+            "navy",
+            "oldlace",
+            "olive",
+            "olivedrab",
+            "orange",
+            "orangered",
+            "orchid",
+            "palegoldenrod",
+            "palegreen",
+            "paleturquoise",
+            "palevioletred",
+            "papayawhip",
+            "peachpuff",
+            "peru",
+            "pink",
+            "plum",
+            "powderblue",
+            "purple",
+            "rebeccapurple",
+            "red",
+            "rosybrown",
+            "royalblue",
+            "saddlebrown",
+            "salmon",
+            "sandybrown",
+            "seagreen",
+            "seashell",
+            "sienna",
+            "silver",
+            "skyblue",
+            "slateblue",
+            "slategray",
+            "slategrey",
+            "snow",
+            "springgreen",
+            "steelblue",
+            "tan",
+            "teal",
+            "thistle",
+            "tomato",
+            "turquoise",
+            "violet",
+            "wheat",
+            "white",
+            "whitesmoke",
+            "yellow",
+            "yellowgreen",
+        ]
+        | str
+    ) = Field(..., description="Specific color.", title="ColorName")
+    color_family: (
+        Literal[
+            "Pink",
+            "Red",
+            "Orange",
+            "Brown",
+            "Yellow",
+            "Green",
+            "Blue",
+            "Purple",
+            "White",
+            "Gray",
+            "Black",
+            "Multicolor",
+        ]
+        | str
+    ) = Field(..., description="Family of the color.", title="ColorFamily")
+    is_primary: bool | None = Field(
+        False,
+        description="Whether this is the product's main color.",
+        title="Is Primary",
+    )
+    share: float | None = Field(
+        None,
+        description="Share of the product this color covers in its photo (0-1); null when unknown.",
+        title="Share",
+    )
+
+
 class Facet(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
@@ -360,12 +549,12 @@ class Facet(BaseModel):
     )
     name: str = Field(
         ...,
-        description="Canonical facet name: gender, age_groups, product_type, brand_name, brand_slug, raw_brand_name, color, color_family, is_activewear, category_path.depth_0 through category_path.depth_6, a brand profile facet such as brand_origin_country, or a taxonomy attribute handle such as fit. The attribute named color is attribute_facets.color. Unknown names are rejected.",
+        description="Canonical facet name: gender, age_groups, product_type, brand_name, brand_slug, raw_brand_name, color, color_family, is_activewear, styles, tags, category_path.depth_0 through category_path.depth_6, a brand profile facet such as brand_origin_country, or a taxonomy attribute handle such as fit. The attribute named color is attribute_facets.color. Unknown names are rejected.",
         title="Name",
     )
     values: list[str] = Field(
         ...,
-        description="Values to match; a product matches when it has ANY of them. Values are canonical lowercase handles and may contain spaces. Taxonomy attribute values may omit the attribute prefix: temple_color=gold means temple_color__gold. color takes one of 150 shade names: aliceblue, antiquewhite, aqua, aquamarine, azure, beige, bisque, black, blanchedalmond, blue, blueviolet, bronze, brown, burlywood, cadetblue, chartreuse, chocolate, coral, cornflowerblue, cornsilk, crimson, cyan, darkblue, darkcyan, darkgoldenrod, darkgray, darkgreen, darkgrey, darkkhaki, darkmagenta, darkolivegreen, darkorange, darkorchid, darkred, darksalmon, darkseagreen, darkslateblue, darkslategray, darkslategrey, darkturquoise, darkviolet, deeppink, deepskyblue, dimgray, dimgrey, dodgerblue, firebrick, floralwhite, forestgreen, fuchsia, gainsboro, ghostwhite, gold, goldenrod, gray, green, greenyellow, grey, honeydew, hotpink, indianred, indigo, ivory, khaki, lavender, lavenderblush, lawngreen, lemonchiffon, lightblue, lightcoral, lightcyan, lightgoldenrodyellow, lightgray, lightgreen, lightgrey, lightpink, lightsalmon, lightseagreen, lightskyblue, lightslategray, lightslategrey, lightsteelblue, lightyellow, lime, limegreen, linen, magenta, maroon, mediumaquamarine, mediumblue, mediumorchid, mediumpurple, mediumseagreen, mediumslateblue, mediumspringgreen, mediumturquoise, mediumvioletred, midnightblue, mintcream, mistyrose, multi, moccasin, navajowhite, navy, oldlace, olive, olivedrab, orange, orangered, orchid, palegoldenrod, palegreen, paleturquoise, palevioletred, papayawhip, peachpuff, peru, pink, plum, powderblue, purple, rebeccapurple, red, rosybrown, royalblue, saddlebrown, salmon, sandybrown, seagreen, seashell, sienna, silver, skyblue, slateblue, slategray, slategrey, snow, springgreen, steelblue, tan, teal, thistle, tomato, turquoise, violet, wheat, white, whitesmoke, yellow, yellowgreen. color_family takes one of 12 families: pink, red, orange, brown, yellow, green, blue, purple, white, gray, black, multicolor. Any other value for these two facets is rejected. GET /v1/taxonomy/colors returns the same values, with each shade's family.",
+        description="Values to match; a product matches when it has ANY of them. Values may contain spaces. For styles and tags use exact, case-sensitive product enrichment phrases from facet counts (e.g. minimalist or pleated front). These are separate from the style taxonomy attribute and brand_style_identity. Taxonomy attribute values may omit the attribute prefix: temple_color=gold means temple_color__gold. color takes one of 150 shade names: aliceblue, antiquewhite, aqua, aquamarine, azure, beige, bisque, black, blanchedalmond, blue, blueviolet, bronze, brown, burlywood, cadetblue, chartreuse, chocolate, coral, cornflowerblue, cornsilk, crimson, cyan, darkblue, darkcyan, darkgoldenrod, darkgray, darkgreen, darkgrey, darkkhaki, darkmagenta, darkolivegreen, darkorange, darkorchid, darkred, darksalmon, darkseagreen, darkslateblue, darkslategray, darkslategrey, darkturquoise, darkviolet, deeppink, deepskyblue, dimgray, dimgrey, dodgerblue, firebrick, floralwhite, forestgreen, fuchsia, gainsboro, ghostwhite, gold, goldenrod, gray, green, greenyellow, grey, honeydew, hotpink, indianred, indigo, ivory, khaki, lavender, lavenderblush, lawngreen, lemonchiffon, lightblue, lightcoral, lightcyan, lightgoldenrodyellow, lightgray, lightgreen, lightgrey, lightpink, lightsalmon, lightseagreen, lightskyblue, lightslategray, lightslategrey, lightsteelblue, lightyellow, lime, limegreen, linen, magenta, maroon, mediumaquamarine, mediumblue, mediumorchid, mediumpurple, mediumseagreen, mediumslateblue, mediumspringgreen, mediumturquoise, mediumvioletred, midnightblue, mintcream, mistyrose, multi, moccasin, navajowhite, navy, oldlace, olive, olivedrab, orange, orangered, orchid, palegoldenrod, palegreen, paleturquoise, palevioletred, papayawhip, peachpuff, peru, pink, plum, powderblue, purple, rebeccapurple, red, rosybrown, royalblue, saddlebrown, salmon, sandybrown, seagreen, seashell, sienna, silver, skyblue, slateblue, slategray, slategrey, snow, springgreen, steelblue, tan, teal, thistle, tomato, turquoise, violet, wheat, white, whitesmoke, yellow, yellowgreen. color_family takes one of 12 families: pink, red, orange, brown, yellow, green, blue, purple, white, gray, black, multicolor. Any other value for these two facets is rejected. GET /v1/taxonomy/colors returns the same values, with each shade's family.",
         title="Values",
     )
 
@@ -845,10 +1034,13 @@ class ProgrammaticFacetCountsRequest(BaseModel):
         title="Exclude Facets",
     )
     facet_names: (
-        list[Literal["color_family", "color", "category_path.depth_0"]] | None
+        list[
+            Literal["color_family", "color", "category_path.depth_0", "styles", "tags"]
+        ]
+        | None
     ) = Field(
         None,
-        description="Facets whose values to count. Like `attributes`, a facet's counts ignore your own facet of that name, so each value shows what selecting it would return. `color_family` counts the 12 families and `color` the 150 shades, both lowercase as you send them. `category_path.depth_0` counts top-level categories. With `color`, every count in the response counts color versions of products, as a `color` search returns them, and a product in several shades counts once under each.",
+        description="Facets whose values to count. Like `attributes`, a facet's counts ignore your own facet of that name, so each value shows what selecting it would return. `color_family` counts the 12 families and `color` the 150 shades, both lowercase as you send them. `category_path.depth_0` counts top-level categories. `styles` and `tags` count exact product enrichment phrases. With `color`, every count in the response counts color versions of products, as a `color` search returns them, and a product in several shades counts once under each.",
         title="Facet Names",
     )
     facets: list[Facet] | None = Field(
@@ -1183,7 +1375,7 @@ class SearchFacet(BaseModel):
     )
     name: str = Field(
         ...,
-        description="Canonical facet name: gender, age_groups, product_type, brand_name, brand_slug, raw_brand_name, color, color_family, is_activewear, category_path.depth_0 through category_path.depth_6, a brand profile facet such as brand_origin_country, or a taxonomy attribute handle such as fit. The attribute named color is attribute_facets.color. Unknown names are rejected.",
+        description="Canonical facet name: gender, age_groups, product_type, brand_name, brand_slug, raw_brand_name, color, color_family, is_activewear, styles, tags, category_path.depth_0 through category_path.depth_6, a brand profile facet such as brand_origin_country, or a taxonomy attribute handle such as fit. The attribute named color is attribute_facets.color. Unknown names are rejected.",
         title="Name",
     )
     relaxable: bool | None = Field(
@@ -1193,7 +1385,7 @@ class SearchFacet(BaseModel):
     )
     values: list[str] = Field(
         ...,
-        description="Values to match; a product matches when it has ANY of them. Values are canonical lowercase handles and may contain spaces. Taxonomy attribute values may omit the attribute prefix: temple_color=gold means temple_color__gold. color takes one of 150 shade names: aliceblue, antiquewhite, aqua, aquamarine, azure, beige, bisque, black, blanchedalmond, blue, blueviolet, bronze, brown, burlywood, cadetblue, chartreuse, chocolate, coral, cornflowerblue, cornsilk, crimson, cyan, darkblue, darkcyan, darkgoldenrod, darkgray, darkgreen, darkgrey, darkkhaki, darkmagenta, darkolivegreen, darkorange, darkorchid, darkred, darksalmon, darkseagreen, darkslateblue, darkslategray, darkslategrey, darkturquoise, darkviolet, deeppink, deepskyblue, dimgray, dimgrey, dodgerblue, firebrick, floralwhite, forestgreen, fuchsia, gainsboro, ghostwhite, gold, goldenrod, gray, green, greenyellow, grey, honeydew, hotpink, indianred, indigo, ivory, khaki, lavender, lavenderblush, lawngreen, lemonchiffon, lightblue, lightcoral, lightcyan, lightgoldenrodyellow, lightgray, lightgreen, lightgrey, lightpink, lightsalmon, lightseagreen, lightskyblue, lightslategray, lightslategrey, lightsteelblue, lightyellow, lime, limegreen, linen, magenta, maroon, mediumaquamarine, mediumblue, mediumorchid, mediumpurple, mediumseagreen, mediumslateblue, mediumspringgreen, mediumturquoise, mediumvioletred, midnightblue, mintcream, mistyrose, multi, moccasin, navajowhite, navy, oldlace, olive, olivedrab, orange, orangered, orchid, palegoldenrod, palegreen, paleturquoise, palevioletred, papayawhip, peachpuff, peru, pink, plum, powderblue, purple, rebeccapurple, red, rosybrown, royalblue, saddlebrown, salmon, sandybrown, seagreen, seashell, sienna, silver, skyblue, slateblue, slategray, slategrey, snow, springgreen, steelblue, tan, teal, thistle, tomato, turquoise, violet, wheat, white, whitesmoke, yellow, yellowgreen. color_family takes one of 12 families: pink, red, orange, brown, yellow, green, blue, purple, white, gray, black, multicolor. Any other value for these two facets is rejected. GET /v1/taxonomy/colors returns the same values, with each shade's family.",
+        description="Values to match; a product matches when it has ANY of them. Values may contain spaces. For styles and tags use exact, case-sensitive product enrichment phrases from facet counts (e.g. minimalist or pleated front). These are separate from the style taxonomy attribute and brand_style_identity. Taxonomy attribute values may omit the attribute prefix: temple_color=gold means temple_color__gold. color takes one of 150 shade names: aliceblue, antiquewhite, aqua, aquamarine, azure, beige, bisque, black, blanchedalmond, blue, blueviolet, bronze, brown, burlywood, cadetblue, chartreuse, chocolate, coral, cornflowerblue, cornsilk, crimson, cyan, darkblue, darkcyan, darkgoldenrod, darkgray, darkgreen, darkgrey, darkkhaki, darkmagenta, darkolivegreen, darkorange, darkorchid, darkred, darksalmon, darkseagreen, darkslateblue, darkslategray, darkslategrey, darkturquoise, darkviolet, deeppink, deepskyblue, dimgray, dimgrey, dodgerblue, firebrick, floralwhite, forestgreen, fuchsia, gainsboro, ghostwhite, gold, goldenrod, gray, green, greenyellow, grey, honeydew, hotpink, indianred, indigo, ivory, khaki, lavender, lavenderblush, lawngreen, lemonchiffon, lightblue, lightcoral, lightcyan, lightgoldenrodyellow, lightgray, lightgreen, lightgrey, lightpink, lightsalmon, lightseagreen, lightskyblue, lightslategray, lightslategrey, lightsteelblue, lightyellow, lime, limegreen, linen, magenta, maroon, mediumaquamarine, mediumblue, mediumorchid, mediumpurple, mediumseagreen, mediumslateblue, mediumspringgreen, mediumturquoise, mediumvioletred, midnightblue, mintcream, mistyrose, multi, moccasin, navajowhite, navy, oldlace, olive, olivedrab, orange, orangered, orchid, palegoldenrod, palegreen, paleturquoise, palevioletred, papayawhip, peachpuff, peru, pink, plum, powderblue, purple, rebeccapurple, red, rosybrown, royalblue, saddlebrown, salmon, sandybrown, seagreen, seashell, sienna, silver, skyblue, slateblue, slategray, slategrey, snow, springgreen, steelblue, tan, teal, thistle, tomato, turquoise, violet, wheat, white, whitesmoke, yellow, yellowgreen. color_family takes one of 12 families: pink, red, orange, brown, yellow, green, blue, purple, white, gray, black, multicolor. Any other value for these two facets is rejected. GET /v1/taxonomy/colors returns the same values, with each shade's family.",
         title="Values",
     )
 
@@ -1848,6 +2040,11 @@ class ProductEnrichment(BaseModel):
     age_groups: list[Literal["infant", "toddler", "kids", "adult"] | str] | None = (
         Field(..., description="Target age groups for the product.", title="Age Groups")
     )
+    all_colors: list[EnrichmentColor] | None = Field(
+        None,
+        description="Every color of the product, main color first, including secondary colors too small for `color`.",
+        title="All Colors",
+    )
     attribute_handles: dict[str, list[str]] | None = Field(
         None,
         description="Taxonomy attributes keyed by Attribute.handle with values as AttributeValue.handle lists.",
@@ -2408,6 +2605,12 @@ class ProgrammaticProductSearchEffectiveQuery(BaseModel):
     facets: list[ProgrammaticProductSearchEffectiveFacet] | None = Field(
         None, title="Facets"
     )
+    in_stock_only: bool | None = Field(
+        False,
+        alias="inStockOnly",
+        description="True when the search required confirmed in-stock availability.",
+        title="Instockonly",
+    )
     price_max: float | None = Field(None, alias="priceMax", title="Pricemax")
     price_min: float | None = Field(None, alias="priceMin", title="Pricemin")
     relaxation: ProgrammaticProductSearchRelaxation | None = None
@@ -2624,6 +2827,11 @@ class ProgrammaticProductSearchRequest(BaseModel):
         None,
         description='Category path, root first, to search when understanding finds no category in `q`, e.g. `["apparel & accessories", "clothing"]`. Each entry is a category name as the `category_path.depth_N` facets accept it, and the path must exist in the taxonomy. Not applied when the understood query has a `category_path.depth_0` facet or `facets` has any `category_path` facet. Applied levels are reported in `effectiveQuery` as `generated`, so `relax` can drop them and `omit_generated_facets` can remove them. Requires `q` with `understand: true`.',
         title="Fallback Category",
+    )
+    in_stock_only: bool | None = Field(
+        False,
+        description="Return only products whose indexed availability is confirmed in stock. Sold-out products and products with unknown availability are excluded.",
+        title="In Stock Only",
     )
     include: list[str] | None = Field(
         None,
@@ -3463,6 +3671,20 @@ class BrandProductsPage(BaseModel):
     )
 
 
+class ImageMatch(BaseModel):
+    model_config = ConfigDict(
+        extra="allow",
+        populate_by_name=True,
+    )
+    product: MerchantProductListItem
+    visual_similarity: float = Field(
+        ...,
+        alias="visualSimilarity",
+        description="Cosine similarity. Higher values indicate visually closer listings.",
+        title="Visualsimilarity",
+    )
+
+
 class MerchantProductUrlLookupResponse(BaseModel):
     model_config = ConfigDict(
         extra="allow",
@@ -3591,3 +3813,24 @@ class StoreSearchResponse(BaseModel):
         populate_by_name=True,
     )
     results: list[StoreSearchResult] = Field(..., title="Results")
+
+
+class FindByImageResponse(BaseModel):
+    model_config = ConfigDict(
+        extra="allow",
+        populate_by_name=True,
+    )
+    brand_status: Literal["not_requested", "filtered", "fallback"] | str = Field(
+        ...,
+        alias="brandStatus",
+        description="not_requested for image alone, filtered for brand matches, fallback for an image-only retry after an empty brand search.",
+        title="Brandstatus",
+    )
+    items: list[ImageMatch] = Field(..., title="Items")
+    method: str = Field(..., title="Method")
+    request_id: str = Field(
+        ...,
+        alias="requestId",
+        description="Server-generated request ID for support.",
+        title="Requestid",
+    )

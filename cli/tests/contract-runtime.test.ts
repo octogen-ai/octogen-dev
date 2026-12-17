@@ -229,6 +229,7 @@ describe("real dispatcher and SDK serialization", () => {
     const body = result.requests[0]?.body;
     expect(body).toEqual({
       q: "dress",
+      in_stock_only: false,
       limit: 50,
       price_min: 2,
       price_max: 9,
@@ -290,6 +291,9 @@ it("every exposed first-class field reaches the SDK wire payload", async () => {
       } else if (binding.codec === "facets") {
         argv.push(binding.flag, "color=red");
         value = [{ name: "color", values: ["red"] }];
+      } else if (property.type === "boolean") {
+        argv.push(binding.flag);
+        value = true;
       } else if (property.type === "array") {
         argv.push(binding.flag, "shop");
         value = ["shop"];
@@ -403,4 +407,78 @@ describe("anyOf diagnostics", () => {
     });
     expect(result.stdout.trim().split("\n")).toHaveLength(1);
   });
+});
+
+describe("image search schema", () => {
+  const check = (image: unknown) => {
+    validate(requestSchema("findProductsByImage"), { image }, "photo");
+  };
+  it("accepts either source and refuses both or neither", () => {
+    const url = "https://example.com/item.jpg";
+    check({ url });
+    check({ b64: "YQ==" });
+    expect(() => {
+      check({});
+    }).toThrow("at least 1");
+    expect(() => {
+      check({ url, b64: "YQ==" });
+    }).toThrow("at most 1");
+    expect(() => {
+      check({ url: "/relative" });
+    }).toThrow("URI");
+    expect(() => {
+      check({ url: "https://ex ample.com/" });
+    }).toThrow("URI");
+    expect(() => {
+      check({ b64: "" });
+    }).toThrow("at least 1");
+  });
+});
+
+it.each([
+  ["https://shop.test/coat.jpg", { url: "https://shop.test/coat.jpg" }],
+  ["-", { b64: "YQ==" }],
+] as const)(
+  "sends an image from %s without echoing the source",
+  async (source, image) => {
+    const result = await runCli({
+      argv: ["find-by-image", "--image", source, "--brand", "Reiss", "--json"],
+      env: { OCTOGEN_PLATFORM_API_KEY: TEST_KEY },
+      stdin: "YQ==\n",
+      routes: {
+        "POST /products/find-by-image": {
+          body: {
+            requestId: "abc",
+            method: "visual-v1",
+            brandStatus: "fallback",
+            items: [
+              {
+                product: { uuid: "p", productUrl: "https://shop.test/p" },
+                visualSimilarity: 0.9,
+              },
+            ],
+          },
+        },
+      },
+    });
+    expect(result.exitCode).toBe(0);
+    expect(result.requests[0]?.body).toEqual({ image, brand: "Reiss" });
+    expect(result.json()["brandStatus"]).toBe("fallback");
+    expect(result.stdout).not.toContain(Object.values(image)[0]);
+  },
+);
+
+it.each([
+  ["--image", "http://example.com/coat.jpg"],
+  ["--image", "https://user:pass@example.com/private"],
+  ["--image", "-", "--api-key-stdin"],
+])("rejects invalid photo input before transport", async (...argv) => {
+  const result = await runCli({
+    argv: ["find-by-image", ...argv],
+    stdin: "sensitive",
+    env: { OCTOGEN_PLATFORM_API_KEY: TEST_KEY },
+  });
+  expect(result.exitCode).toBe(2);
+  expect(result.requests).toHaveLength(0);
+  expect(result.stdout + result.stderr).not.toContain("sensitive");
 });

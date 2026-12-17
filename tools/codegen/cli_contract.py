@@ -45,6 +45,8 @@ def render(spec: dict) -> str:
             "maximum",
             "minLength",
             "maxLength",
+            "minProperties",
+            "maxProperties",
             "minItems",
             "maxItems",
             "examples",
@@ -68,7 +70,7 @@ def render(spec: dict) -> str:
             "object",
         }:
             raise ValueError("CLI validator needs support for schema type")
-        if schema.get("format", "uuid") != "uuid":
+        if schema.get("format") not in {None, "uuid", "uri"}:
             raise ValueError("CLI validator needs support for schema format")
         if not isinstance(schema.get("additionalProperties", True), bool):
             raise ValueError(

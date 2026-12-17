@@ -20,7 +20,8 @@ export interface Schema {
   maxLength?: number;
   minItems?: number;
   maxItems?: number;
-  /** Only `uuid`; codegen rejects any other format. */
+  minProperties?: number;
+  maxProperties?: number;
   format?: string;
   pattern?: string;
 }
@@ -205,11 +206,25 @@ export function validate(schema: Schema, value: unknown, label: string): void {
   if (schema.type === "boolean" && typeof value !== "boolean") fail("must be boolean");
   if (schema.type === "string" || typeof value === "string") {
     if (typeof value !== "string") fail("must be a string");
-    const length = Array.from(value as string).length;
+    // Base64 image bodies can exceed ten million characters. A nonempty
+    // check needs no allocation of individual Unicode code points.
+    const length =
+      schema.maxLength === undefined && (schema.minLength ?? 0) <= 1
+        ? (value as string).length
+        : Array.from(value as string).length;
     if (schema.minLength !== undefined && length < schema.minLength)
       fail(`must have at least ${String(schema.minLength)} characters`);
     if (schema.maxLength !== undefined && length > schema.maxLength)
       fail(`must have at most ${String(schema.maxLength)} characters`);
+    if (schema.format === "uri") {
+      const uri = value as string;
+      if (/\s|\\|%(?![\da-f]{2})/iu.test(uri)) fail("must be a URI");
+      try {
+        new URL(uri);
+      } catch {
+        fail("must be a URI");
+      }
+    }
     if (schema.format === "uuid" && !UUID.test(value as string)) fail("must be a UUID");
     if (
       schema.pattern !== undefined &&
@@ -253,6 +268,11 @@ export function validate(schema: Schema, value: unknown, label: string): void {
     if (typeof value !== "object" || value === null || Array.isArray(value))
       fail("must be an object");
     const object = value as Record<string, unknown>;
+    const count = Object.keys(object).length;
+    if (schema.minProperties !== undefined && count < schema.minProperties)
+      fail(`needs at least ${String(schema.minProperties)} properties`);
+    if (schema.maxProperties !== undefined && count > schema.maxProperties)
+      fail(`allows at most ${String(schema.maxProperties)} properties`);
     for (const field of schema.required ?? [])
       if (object[field] === undefined) fail(`requires ${field}`);
     for (const [field, item] of Object.entries(object)) {

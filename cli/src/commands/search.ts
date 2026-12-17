@@ -83,11 +83,12 @@ async function runSearch(context: CommandContext): Promise<ExitCode> {
     catalog === undefined &&
     facets.length === 0 &&
     priceMin === undefined &&
-    priceMax === undefined
+    priceMax === undefined &&
+    !params.inStockOnly
   ) {
     throw usageError(
       "storerouter search requires a query or at least one filter " +
-        "(--catalog, --facet, --price-min, --price-max). Quote a query with spaces.",
+        "(--catalog, --facet, --price-min, --price-max, --in-stock-only). Quote a query with spaces.",
       "missing_argument",
     );
   }
@@ -166,7 +167,7 @@ export const searchCommand = {
   name: "search",
   notes: [
     "With no query, it browses by the filters alone; give at least one of",
-    "--catalog, --facet, --price-min or --price-max.",
+    "--catalog, --facet, --price-min, --price-max or --in-stock-only.",
     "",
     "Exit 6 means the corpus was searched and nothing matched — the answer was",
     "empty, not refused.",
@@ -178,5 +179,5 @@ export const searchCommand = {
   run: runSearch,
   summary: "Search products by text",
   usage:
-    "search [query] [--catalog <key>] [--facet k=v]… [--price-min <n>] [--price-max <n>] [--limit <n>] [--cursor <c>]",
+    "search [query] [--catalog <key>] [--facet k=v]… [--price-min <n>] [--price-max <n>] [--in-stock-only] [--limit <n>] [--cursor <c>]",
 } satisfies CommandSpec;

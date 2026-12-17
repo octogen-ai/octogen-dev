@@ -317,3 +317,19 @@ def test_sync_iter_catalog_pages_closes_the_async_iterator_on_early_exit() -> No
             assert page == "c1"
             break
         assert finished == ["closed"]
+
+
+def test_find_products_by_image(api: respx.MockRouter) -> None:
+    route = api.post("/products/find-by-image").respond(
+        200,
+        json={
+            "items": [],
+            "brandStatus": "not_requested",
+            "requestId": "photo",
+            "method": "visual-v1",
+        },
+    )
+    with StoreRouter(api_key="sk_test", base_url=BASE_URL) as client:
+        page = client.find_products_by_image(image={"b64": "YQ=="})
+        assert page.request_id == "photo"
+    assert json.loads(route.calls.last.request.content) == {"image": {"b64": "YQ=="}}

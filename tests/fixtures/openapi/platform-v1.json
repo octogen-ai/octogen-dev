@@ -1958,16 +1958,53 @@
         ],
         "title": "EnrichmentAttributeValue"
       },
+      "EnrichmentColor": {
+        "description": "One color of a product, in ``ProductEnrichment.all_colors``.",
+        "properties": {
+          "color": {
+            "$ref": "#/components/schemas/ColorName",
+            "description": "Specific color."
+          },
+          "color_family": {
+            "$ref": "#/components/schemas/ColorFamily",
+            "description": "Family of the color."
+          },
+          "is_primary": {
+            "default": false,
+            "description": "Whether this is the product's main color.",
+            "title": "Is Primary",
+            "type": "boolean"
+          },
+          "share": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Share of the product this color covers in its photo (0-1); null when unknown.",
+            "title": "Share"
+          }
+        },
+        "required": [
+          "color",
+          "color_family"
+        ],
+        "title": "EnrichmentColor",
+        "type": "object"
+      },
       "Facet": {
         "additionalProperties": false,
         "properties": {
           "name": {
-            "description": "Canonical facet name: gender, age_groups, product_type, brand_name, brand_slug, raw_brand_name, color, color_family, is_activewear, category_path.depth_0 through category_path.depth_6, a brand profile facet such as brand_origin_country, or a taxonomy attribute handle such as fit. The attribute named color is attribute_facets.color. Unknown names are rejected.",
+            "description": "Canonical facet name: gender, age_groups, product_type, brand_name, brand_slug, raw_brand_name, color, color_family, is_activewear, styles, tags, category_path.depth_0 through category_path.depth_6, a brand profile facet such as brand_origin_country, or a taxonomy attribute handle such as fit. The attribute named color is attribute_facets.color. Unknown names are rejected.",
             "title": "Name",
             "type": "string"
           },
           "values": {
-            "description": "Values to match; a product matches when it has ANY of them. Values are canonical lowercase handles and may contain spaces. Taxonomy attribute values may omit the attribute prefix: temple_color=gold means temple_color__gold. color takes one of 150 shade names: aliceblue, antiquewhite, aqua, aquamarine, azure, beige, bisque, black, blanchedalmond, blue, blueviolet, bronze, brown, burlywood, cadetblue, chartreuse, chocolate, coral, cornflowerblue, cornsilk, crimson, cyan, darkblue, darkcyan, darkgoldenrod, darkgray, darkgreen, darkgrey, darkkhaki, darkmagenta, darkolivegreen, darkorange, darkorchid, darkred, darksalmon, darkseagreen, darkslateblue, darkslategray, darkslategrey, darkturquoise, darkviolet, deeppink, deepskyblue, dimgray, dimgrey, dodgerblue, firebrick, floralwhite, forestgreen, fuchsia, gainsboro, ghostwhite, gold, goldenrod, gray, green, greenyellow, grey, honeydew, hotpink, indianred, indigo, ivory, khaki, lavender, lavenderblush, lawngreen, lemonchiffon, lightblue, lightcoral, lightcyan, lightgoldenrodyellow, lightgray, lightgreen, lightgrey, lightpink, lightsalmon, lightseagreen, lightskyblue, lightslategray, lightslategrey, lightsteelblue, lightyellow, lime, limegreen, linen, magenta, maroon, mediumaquamarine, mediumblue, mediumorchid, mediumpurple, mediumseagreen, mediumslateblue, mediumspringgreen, mediumturquoise, mediumvioletred, midnightblue, mintcream, mistyrose, multi, moccasin, navajowhite, navy, oldlace, olive, olivedrab, orange, orangered, orchid, palegoldenrod, palegreen, paleturquoise, palevioletred, papayawhip, peachpuff, peru, pink, plum, powderblue, purple, rebeccapurple, red, rosybrown, royalblue, saddlebrown, salmon, sandybrown, seagreen, seashell, sienna, silver, skyblue, slateblue, slategray, slategrey, snow, springgreen, steelblue, tan, teal, thistle, tomato, turquoise, violet, wheat, white, whitesmoke, yellow, yellowgreen. color_family takes one of 12 families: pink, red, orange, brown, yellow, green, blue, purple, white, gray, black, multicolor. Any other value for these two facets is rejected. GET /v1/taxonomy/colors returns the same values, with each shade's family.",
+            "description": "Values to match; a product matches when it has ANY of them. Values may contain spaces. For styles and tags use exact, case-sensitive product enrichment phrases from facet counts (e.g. minimalist or pleated front). These are separate from the style taxonomy attribute and brand_style_identity. Taxonomy attribute values may omit the attribute prefix: temple_color=gold means temple_color__gold. color takes one of 150 shade names: aliceblue, antiquewhite, aqua, aquamarine, azure, beige, bisque, black, blanchedalmond, blue, blueviolet, bronze, brown, burlywood, cadetblue, chartreuse, chocolate, coral, cornflowerblue, cornsilk, crimson, cyan, darkblue, darkcyan, darkgoldenrod, darkgray, darkgreen, darkgrey, darkkhaki, darkmagenta, darkolivegreen, darkorange, darkorchid, darkred, darksalmon, darkseagreen, darkslateblue, darkslategray, darkslategrey, darkturquoise, darkviolet, deeppink, deepskyblue, dimgray, dimgrey, dodgerblue, firebrick, floralwhite, forestgreen, fuchsia, gainsboro, ghostwhite, gold, goldenrod, gray, green, greenyellow, grey, honeydew, hotpink, indianred, indigo, ivory, khaki, lavender, lavenderblush, lawngreen, lemonchiffon, lightblue, lightcoral, lightcyan, lightgoldenrodyellow, lightgray, lightgreen, lightgrey, lightpink, lightsalmon, lightseagreen, lightskyblue, lightslategray, lightslategrey, lightsteelblue, lightyellow, lime, limegreen, linen, magenta, maroon, mediumaquamarine, mediumblue, mediumorchid, mediumpurple, mediumseagreen, mediumslateblue, mediumspringgreen, mediumturquoise, mediumvioletred, midnightblue, mintcream, mistyrose, multi, moccasin, navajowhite, navy, oldlace, olive, olivedrab, orange, orangered, orchid, palegoldenrod, palegreen, paleturquoise, palevioletred, papayawhip, peachpuff, peru, pink, plum, powderblue, purple, rebeccapurple, red, rosybrown, royalblue, saddlebrown, salmon, sandybrown, seagreen, seashell, sienna, silver, skyblue, slateblue, slategray, slategrey, snow, springgreen, steelblue, tan, teal, thistle, tomato, turquoise, violet, wheat, white, whitesmoke, yellow, yellowgreen. color_family takes one of 12 families: pink, red, orange, brown, yellow, green, blue, purple, white, gray, black, multicolor. Any other value for these two facets is rejected. GET /v1/taxonomy/colors returns the same values, with each shade's family.",
             "items": {
               "type": "string"
             },
@@ -1981,6 +2018,46 @@
           "values"
         ],
         "title": "Facet",
+        "type": "object"
+      },
+      "FindByImageResponse": {
+        "properties": {
+          "brandStatus": {
+            "description": "not_requested for image alone, filtered for brand matches, fallback for an image-only retry after an empty brand search.",
+            "enum": [
+              "not_requested",
+              "filtered",
+              "fallback"
+            ],
+            "title": "Brandstatus",
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ImageMatch"
+            },
+            "maxItems": 10,
+            "title": "Items",
+            "type": "array"
+          },
+          "method": {
+            "const": "visual-v1",
+            "title": "Method",
+            "type": "string"
+          },
+          "requestId": {
+            "description": "Server-generated request ID for support.",
+            "title": "Requestid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "brandStatus",
+          "items",
+          "method",
+          "requestId"
+        ],
+        "title": "FindByImageResponse",
         "type": "object"
       },
       "Gender": {
@@ -2042,6 +2119,26 @@
           }
         },
         "title": "IdentifiersView",
+        "type": "object"
+      },
+      "ImageMatch": {
+        "properties": {
+          "product": {
+            "$ref": "#/components/schemas/MerchantProductListItem"
+          },
+          "visualSimilarity": {
+            "description": "Cosine similarity. Higher values indicate visually closer listings.",
+            "maximum": 1.0,
+            "minimum": -1.0,
+            "title": "Visualsimilarity",
+            "type": "number"
+          }
+        },
+        "required": [
+          "product",
+          "visualSimilarity"
+        ],
+        "title": "ImageMatch",
         "type": "object"
       },
       "MeKey": {
@@ -3547,6 +3644,21 @@
             "readOnly": true,
             "title": "Age Groups"
           },
+          "all_colors": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/EnrichmentColor"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Every color of the product, main color first, including secondary colors too small for `color`.",
+            "title": "All Colors"
+          },
           "attribute_handles": {
             "anyOf": [
               {
@@ -4503,16 +4615,18 @@
             "title": "Exclude Facets"
           },
           "facet_names": {
-            "description": "Facets whose values to count. Like `attributes`, a facet's counts ignore your own facet of that name, so each value shows what selecting it would return. `color_family` counts the 12 families and `color` the 150 shades, both lowercase as you send them. `category_path.depth_0` counts top-level categories. With `color`, every count in the response counts color versions of products, as a `color` search returns them, and a product in several shades counts once under each.",
+            "description": "Facets whose values to count. Like `attributes`, a facet's counts ignore your own facet of that name, so each value shows what selecting it would return. `color_family` counts the 12 families and `color` the 150 shades, both lowercase as you send them. `category_path.depth_0` counts top-level categories. `styles` and `tags` count exact product enrichment phrases. With `color`, every count in the response counts color versions of products, as a `color` search returns them, and a product in several shades counts once under each.",
             "items": {
               "enum": [
                 "color_family",
                 "color",
-                "category_path.depth_0"
+                "category_path.depth_0",
+                "styles",
+                "tags"
               ],
               "type": "string"
             },
-            "maxItems": 3,
+            "maxItems": 5,
             "title": "Facet Names",
             "type": "array"
           },
@@ -5764,6 +5878,12 @@
             "title": "Facets",
             "type": "array"
           },
+          "inStockOnly": {
+            "default": false,
+            "description": "True when the search required confirmed in-stock availability.",
+            "title": "Instockonly",
+            "type": "boolean"
+          },
           "priceMax": {
             "anyOf": [
               {
@@ -6390,6 +6510,12 @@
             "description": "Category path, root first, to search when understanding finds no category in `q`, e.g. `[\"apparel & accessories\", \"clothing\"]`. Each entry is a category name as the `category_path.depth_N` facets accept it, and the path must exist in the taxonomy. Not applied when the understood query has a `category_path.depth_0` facet or `facets` has any `category_path` facet. Applied levels are reported in `effectiveQuery` as `generated`, so `relax` can drop them and `omit_generated_facets` can remove them. Requires `q` with `understand: true`.",
             "title": "Fallback Category"
           },
+          "in_stock_only": {
+            "default": false,
+            "description": "Return only products whose indexed availability is confirmed in stock. Sold-out products and products with unknown availability are excluded.",
+            "title": "In Stock Only",
+            "type": "boolean"
+          },
           "include": {
             "anyOf": [
               {
@@ -6909,7 +7035,7 @@
         "description": "A filter a product must match, with the caller's say on relaxation.",
         "properties": {
           "name": {
-            "description": "Canonical facet name: gender, age_groups, product_type, brand_name, brand_slug, raw_brand_name, color, color_family, is_activewear, category_path.depth_0 through category_path.depth_6, a brand profile facet such as brand_origin_country, or a taxonomy attribute handle such as fit. The attribute named color is attribute_facets.color. Unknown names are rejected.",
+            "description": "Canonical facet name: gender, age_groups, product_type, brand_name, brand_slug, raw_brand_name, color, color_family, is_activewear, styles, tags, category_path.depth_0 through category_path.depth_6, a brand profile facet such as brand_origin_country, or a taxonomy attribute handle such as fit. The attribute named color is attribute_facets.color. Unknown names are rejected.",
             "title": "Name",
             "type": "string"
           },
@@ -6920,7 +7046,7 @@
             "type": "boolean"
           },
           "values": {
-            "description": "Values to match; a product matches when it has ANY of them. Values are canonical lowercase handles and may contain spaces. Taxonomy attribute values may omit the attribute prefix: temple_color=gold means temple_color__gold. color takes one of 150 shade names: aliceblue, antiquewhite, aqua, aquamarine, azure, beige, bisque, black, blanchedalmond, blue, blueviolet, bronze, brown, burlywood, cadetblue, chartreuse, chocolate, coral, cornflowerblue, cornsilk, crimson, cyan, darkblue, darkcyan, darkgoldenrod, darkgray, darkgreen, darkgrey, darkkhaki, darkmagenta, darkolivegreen, darkorange, darkorchid, darkred, darksalmon, darkseagreen, darkslateblue, darkslategray, darkslategrey, darkturquoise, darkviolet, deeppink, deepskyblue, dimgray, dimgrey, dodgerblue, firebrick, floralwhite, forestgreen, fuchsia, gainsboro, ghostwhite, gold, goldenrod, gray, green, greenyellow, grey, honeydew, hotpink, indianred, indigo, ivory, khaki, lavender, lavenderblush, lawngreen, lemonchiffon, lightblue, lightcoral, lightcyan, lightgoldenrodyellow, lightgray, lightgreen, lightgrey, lightpink, lightsalmon, lightseagreen, lightskyblue, lightslategray, lightslategrey, lightsteelblue, lightyellow, lime, limegreen, linen, magenta, maroon, mediumaquamarine, mediumblue, mediumorchid, mediumpurple, mediumseagreen, mediumslateblue, mediumspringgreen, mediumturquoise, mediumvioletred, midnightblue, mintcream, mistyrose, multi, moccasin, navajowhite, navy, oldlace, olive, olivedrab, orange, orangered, orchid, palegoldenrod, palegreen, paleturquoise, palevioletred, papayawhip, peachpuff, peru, pink, plum, powderblue, purple, rebeccapurple, red, rosybrown, royalblue, saddlebrown, salmon, sandybrown, seagreen, seashell, sienna, silver, skyblue, slateblue, slategray, slategrey, snow, springgreen, steelblue, tan, teal, thistle, tomato, turquoise, violet, wheat, white, whitesmoke, yellow, yellowgreen. color_family takes one of 12 families: pink, red, orange, brown, yellow, green, blue, purple, white, gray, black, multicolor. Any other value for these two facets is rejected. GET /v1/taxonomy/colors returns the same values, with each shade's family.",
+            "description": "Values to match; a product matches when it has ANY of them. Values may contain spaces. For styles and tags use exact, case-sensitive product enrichment phrases from facet counts (e.g. minimalist or pleated front). These are separate from the style taxonomy attribute and brand_style_identity. Taxonomy attribute values may omit the attribute prefix: temple_color=gold means temple_color__gold. color takes one of 150 shade names: aliceblue, antiquewhite, aqua, aquamarine, azure, beige, bisque, black, blanchedalmond, blue, blueviolet, bronze, brown, burlywood, cadetblue, chartreuse, chocolate, coral, cornflowerblue, cornsilk, crimson, cyan, darkblue, darkcyan, darkgoldenrod, darkgray, darkgreen, darkgrey, darkkhaki, darkmagenta, darkolivegreen, darkorange, darkorchid, darkred, darksalmon, darkseagreen, darkslateblue, darkslategray, darkslategrey, darkturquoise, darkviolet, deeppink, deepskyblue, dimgray, dimgrey, dodgerblue, firebrick, floralwhite, forestgreen, fuchsia, gainsboro, ghostwhite, gold, goldenrod, gray, green, greenyellow, grey, honeydew, hotpink, indianred, indigo, ivory, khaki, lavender, lavenderblush, lawngreen, lemonchiffon, lightblue, lightcoral, lightcyan, lightgoldenrodyellow, lightgray, lightgreen, lightgrey, lightpink, lightsalmon, lightseagreen, lightskyblue, lightslategray, lightslategrey, lightsteelblue, lightyellow, lime, limegreen, linen, magenta, maroon, mediumaquamarine, mediumblue, mediumorchid, mediumpurple, mediumseagreen, mediumslateblue, mediumspringgreen, mediumturquoise, mediumvioletred, midnightblue, mintcream, mistyrose, multi, moccasin, navajowhite, navy, oldlace, olive, olivedrab, orange, orangered, orchid, palegoldenrod, palegreen, paleturquoise, palevioletred, papayawhip, peachpuff, peru, pink, plum, powderblue, purple, rebeccapurple, red, rosybrown, royalblue, saddlebrown, salmon, sandybrown, seagreen, seashell, sienna, silver, skyblue, slateblue, slategray, slategrey, snow, springgreen, steelblue, tan, teal, thistle, tomato, turquoise, violet, wheat, white, whitesmoke, yellow, yellowgreen. color_family takes one of 12 families: pink, red, orange, brown, yellow, green, blue, purple, white, gray, black, multicolor. Any other value for these two facets is rejected. GET /v1/taxonomy/colors returns the same values, with each shade's family.",
             "items": {
               "type": "string"
             },
@@ -10967,9 +11093,252 @@
         ]
       }
     },
+    "/products/find-by-image": {
+      "post": {
+        "description": "Search crawled catalogs with a Developer API key. Return up to ten distinct\nlisting URLs in visual similarity order, including the source when it matches.\nA successful request counts as one More Like This unit, including an empty\nresponse or a fallback.",
+        "operationId": "findProductsByImage",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestContext"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "brand": {
+                    "description": "Printable brand name. If no eligible listing matches, search by image alone.",
+                    "maxLength": 128,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "image": {
+                    "additionalProperties": false,
+                    "description": "Supply exactly one of b64 or url.",
+                    "maxProperties": 1,
+                    "minProperties": 1,
+                    "properties": {
+                      "b64": {
+                        "description": "Standard base64 image bytes without a data URI prefix.",
+                        "minLength": 1,
+                        "type": "string"
+                      },
+                      "url": {
+                        "description": "Direct public HTTPS image URL on port 443. No credentials, fragments or redirects.",
+                        "format": "uri",
+                        "maxLength": 2048,
+                        "type": "string"
+                      }
+                    },
+                    "type": "object"
+                  }
+                },
+                "required": [
+                  "image"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "description": "One single-frame JPEG, PNG or WebP (8 MiB, 16 million pixels). Maximum JSON body 12 MiB.",
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FindByImageResponse"
+                }
+              }
+            },
+            "description": "Successful response",
+            "headers": {
+              "X-Request-ID": {
+                "description": "Server-generated UUID for this execution, matching X-Request-ID. A new invocation or page gets a fresh ID even when the caller reuses X-Request-ID.",
+                "schema": {
+                  "format": "uuid",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid X-Octogen-Request-Context header"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "invalidKey": {
+                    "summary": "Invalid API key",
+                    "value": {
+                      "detail": "Invalid API key"
+                    }
+                  },
+                  "missingBearer": {
+                    "summary": "Missing Bearer token",
+                    "value": {
+                      "detail": "Authorization Bearer token required"
+                    }
+                  }
+                }
+              }
+            },
+            "description": "Missing or invalid Bearer API key.",
+            "headers": {
+              "X-Request-ID": {
+                "description": "Server-generated UUID for this execution, matching X-Request-ID. A new invocation or page gets a fresh ID even when the caller reuses X-Request-ID.",
+                "schema": {
+                  "format": "uuid",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "Insufficient prepaid credit for this meter. The detail object includes code=insufficient_credit, top_up_url, next_renewal_at, balance (microdollars, observed_at, freshness, revision), balance_age_seconds, pending_usage_count and reconciliation_pending. No local credit reservation or deduction occurs.",
+            "headers": {
+              "X-Request-ID": {
+                "description": "Server-generated UUID for this execution, matching X-Request-ID. A new invocation or page gets a fresh ID even when the caller reuses X-Request-ID.",
+                "schema": {
+                  "format": "uuid",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "forbidden": {
+                    "summary": "Forbidden API key",
+                    "value": {
+                      "detail": "api_key_forbidden"
+                    }
+                  },
+                  "wrongOrgType": {
+                    "summary": "Forbidden org type",
+                    "value": {
+                      "detail": "api_key_org_type_forbidden"
+                    }
+                  }
+                }
+              }
+            },
+            "description": "API key is valid but not allowed to access this resource.",
+            "headers": {
+              "X-Request-ID": {
+                "description": "Server-generated UUID for this execution, matching X-Request-ID. A new invocation or page gets a fresh ID even when the caller reuses X-Request-ID.",
+                "schema": {
+                  "format": "uuid",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Find by Image is unavailable for this credential.",
+            "headers": {
+              "X-Request-ID": {
+                "description": "Server-generated UUID for this execution, matching X-Request-ID. A new invocation or page gets a fresh ID even when the caller reuses X-Request-ID.",
+                "schema": {
+                  "format": "uuid",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Request or image exceeds the size or pixel limit.",
+            "headers": {
+              "X-Request-ID": {
+                "description": "Server-generated UUID for this execution, matching X-Request-ID. A new invocation or page gets a fresh ID even when the caller reuses X-Request-ID.",
+                "schema": {
+                  "format": "uuid",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Content-Type must be application/json.",
+            "headers": {
+              "X-Request-ID": {
+                "description": "Server-generated UUID for this execution, matching X-Request-ID. A new invocation or page gets a fresh ID even when the caller reuses X-Request-ID.",
+                "schema": {
+                  "format": "uuid",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request, image or image URL.",
+            "headers": {
+              "X-Request-ID": {
+                "description": "Server-generated UUID for this execution, matching X-Request-ID. A new invocation or page gets a fresh ID even when the caller reuses X-Request-ID.",
+                "schema": {
+                  "format": "uuid",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit or image processing capacity reached.",
+            "headers": {
+              "X-Request-ID": {
+                "description": "Server-generated UUID for this execution, matching X-Request-ID. A new invocation or page gets a fresh ID even when the caller reuses X-Request-ID.",
+                "schema": {
+                  "format": "uuid",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Image search or billing is temporarily unavailable.",
+            "headers": {
+              "X-Request-ID": {
+                "description": "Server-generated UUID for this execution, matching X-Request-ID. A new invocation or page gets a fresh ID even when the caller reuses X-Request-ID.",
+                "schema": {
+                  "format": "uuid",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "Image search timed out.",
+            "headers": {
+              "X-Request-ID": {
+                "description": "Server-generated UUID for this execution, matching X-Request-ID. A new invocation or page gets a fresh ID even when the caller reuses X-Request-ID.",
+                "schema": {
+                  "format": "uuid",
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerApiKey": []
+          }
+        ],
+        "summary": "Find listings for the item in a photo",
+        "tags": [
+          "platform-catalog-api"
+        ]
+      }
+    },
     "/products/lookup": {
       "post": {
-        "description": "Resolve a product by URL: index first, then configured-catalog JIT or shallow resolution. One 180-second deadline bounds all tiers; no background indexing is dispatched. `POST /products/parse` is an exact alias. The response defaults to the structured JSON envelope; set `format` to `md` or `markdown` for the Python-rendered Markdown representation used by Cosimo.",
+        "description": "Resolve a product by URL. By default, check the index first. Eligible on-demand requests use Product Resolver. One 180-second deadline covers the lookup. No background indexing is dispatched. `POST /products/parse` is an exact alias. The response defaults to the structured JSON envelope; set `format` to `md` or `markdown` for the Python-rendered Markdown representation used by Cosimo.",
         "operationId": "lookupProduct",
         "parameters": [
           {

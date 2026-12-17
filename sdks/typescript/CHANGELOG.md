@@ -1,5 +1,11 @@
 # Changelog — `@octogen-ai/sdk`
 
+## Unreleased
+
+- `findProductsByImage` finds listings from a photo with an optional brand.
+- Search supports `inStockOnly: true`. Product enrichment exposes `all_colors`.
+- `countProductFacets` accepts all five names, including `color`, `styles` and `tags`.
+
 ## 0.18.0 — 2026-12-12
 
 - `lookupProduct` and `parseProductAlias` wait 190 seconds by default

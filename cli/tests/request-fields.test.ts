@@ -117,6 +117,7 @@ describe("every published request field is accounted for", () => {
       commandFlags.set(command.name, new Set(Object.keys(command.flags ?? {})));
     }
     const byMap: Record<string, string> = {
+      findProductsByImage: "find-by-image",
       lookupProduct: "lookup",
       moreLikeThisProducts: "similar",
       resolveProductFromHtml: "resolve",

@@ -11,9 +11,7 @@ commit, generator command, and hashes for the server and SDK snapshots.
 To reproduce it, check out the server commit, run its snapshot test, then
 normalize with `json.dumps(sort_keys=True, indent=2, ensure_ascii=False) + "\n"`.
 
-This revision adds the full-selection option types and updates their references
-on product summaries and details. SDK publication requires the deployed API and
-published CDN contract to match this snapshot.
+SDK publication requires the deployed API and published CDN contract to match this snapshot.
 
 It is the single input to two things:
 

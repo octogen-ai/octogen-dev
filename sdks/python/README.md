@@ -232,7 +232,23 @@ async with OctogenClient() as client:
     print([category.category_name for category in top.top_categories])
 ```
 
+### Find products by image
+
+Pass a direct public HTTPS URL or use `b64` for standard base64 without a data URI
+prefix. Use one JPEG, PNG or WebP up to 8 MiB and 16 million pixels. The optional
+brand narrows matches. If no listings match that brand, the API searches by
+image alone. Each successful search costs one More Like This unit, even when
+there are no results. An eligible Developer API key is required.
+
+```python
+page = await client.find_products_by_image(image={"url": photo_url}, brand="Reiss")
+for match in page.items:
+    print(match.product.product_url, match.visual_similarity)
+```
+
 ### Search controls
+
+Use `in_stock_only=True` to require confirmed stock. Products with unknown availability are excluded.
 
 Each `search_products` keyword controls one thing. `q` says what to find and is
 understood by default — rewritten for retrieval, with category, colour, brand,

@@ -29,6 +29,7 @@
  */
 
 import {
+  InvalidImageRequest,
   MissingAPIKeyError,
   OctogenAPIError,
   OctogenAuthenticationError,
@@ -67,6 +68,12 @@ export function classify(error: unknown, options: ClassifyOptions = {}): CliErro
   const coverage: CoverageVerdict | undefined =
     options.coverageAdjacent === true ? "unknown" : undefined;
 
+  if (error instanceof InvalidImageRequest) {
+    return new CliError(error.message, {
+      code: "invalid_option_value",
+      exitCode: ExitCode.Usage,
+    });
+  }
   if (error instanceof MissingAPIKeyError) {
     return noCredential(
       "No StoreRouter API key found. Set STOREROUTER_API_KEY or use --api-key-file <path>.",

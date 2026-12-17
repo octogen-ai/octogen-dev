@@ -14,6 +14,7 @@ from collections.abc import Sequence
 from datetime import datetime
 from enum import StrEnum
 from typing import Annotated, Any, Literal
+from urllib.parse import urlsplit
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
@@ -39,6 +40,9 @@ from octogen_ai_sdk.request_context import RequestVisitor as RequestVisitor
 # `url` or `uuid`"), and constructor ergonomics — the generator turns a
 # `minLength`/`maxLength` string into a constrained root-model alias, so a
 # generated request body would not accept a plain `str`.
+EnrichmentColor = _contract.EnrichmentColor
+FindByImageResponse = _contract.FindByImageResponse
+ImageMatch = _contract.ImageMatch
 BrandArticleView = _contract.BrandArticleView
 BrandDetailsView = _contract.BrandDetailsView
 BrandDirectoryEntry = _contract.BrandDirectoryEntry
@@ -312,6 +316,7 @@ class ProgrammaticProductSearchRequest(_RequestModel):
     limit: int = Field(default=50, ge=1, le=300)
     cursor: str | None = None
     relax: bool | None = None
+    in_stock_only: bool | None = None
     diversity: bool | None = None
     debug: bool | None = None
     #: Per-result detail: ``["attributes"]`` adds each result's taxonomy
@@ -507,6 +512,48 @@ class ProgrammaticResolveFromHtmlRequest(_RequestModel):
 
     html: str = Field(min_length=1, max_length=5_242_880)
     url: str | None = Field(default=None, min_length=1)
+
+
+class ImageSource(_RequestModel):
+    """One public HTTPS URL or standard base64 bytes, without a data URI prefix."""
+
+    url: str | None = Field(default=None, min_length=1, max_length=2048)
+    b64: str | None = Field(default=None, min_length=1, repr=False)
+
+    @model_validator(mode="after")
+    def check_source(self) -> ImageSource:
+        if len(self.model_fields_set) != 1 or (self.url is None and self.b64 is None):
+            raise ValueError("Supply exactly one of image.url or image.b64")
+        if self.url is not None:
+            parts = urlsplit(self.url)
+            if (
+                parts.scheme != "https"
+                or not parts.hostname
+                or parts.username is not None
+                or parts.port not in (None, 443)
+                or "#" in self.url
+                or "\\" in self.url
+                or not self.url.isprintable()
+                or any(c.isspace() for c in self.url)
+            ):
+                raise ValueError(
+                    "Use a direct HTTPS image URL without credentials or fragments"
+                )
+        if self.b64 is not None and self.b64.startswith("data:"):
+            raise ValueError("Supply image.b64 without a data URI prefix")
+        return self
+
+
+class FindByImageRequest(_RequestModel):
+    image: ImageSource
+    brand: str | None = Field(default=None, min_length=1, max_length=128)
+
+    @field_validator("brand")
+    @classmethod
+    def check_brand(cls, value: str | None) -> str | None:
+        if value is not None and (not value.isprintable() or not value.strip()):
+            raise ValueError("Supply a printable brand name")
+        return value.strip() if value is not None else None
 
 
 class ProgrammaticMoreLikeThisSource(_RequestModel):
@@ -822,6 +869,7 @@ class CanonicalBrand(_ResponseModel):
 
 
 class ProductEnrichment(_ResponseModel):
+    all_colors: list[EnrichmentColor] | None = None
     product_type: str | None = Field(default=None, alias="type")
     type_synonyms: list[str] | None = None
     tags: list[str] | None = None

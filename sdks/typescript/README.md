@@ -149,6 +149,9 @@ each, sent without merging or truncation. `q` is at most 500 characters,
   counts. `deriveAttributes: true` counts every filterable attribute under the
   category path in `contextFacets` instead of naming `attributes`; sending
   both is a `422`, so the SDK throws a `TypeError` before the request.
+  Use `facetNames` to count `color_family`, `color`, `category_path.depth_0`,
+  `styles` and `tags` together. Keep the spelling and case of returned phrases
+  when filtering. Counting `color` switches counts to color variants.
 - `listCatalogs(params?)` lists the catalogs your key may search, by display
   name, filtered by `q` or `taxonomyRoot`; each `catalog` key goes in
   `catalogs` on `searchProducts`. The page's `taxonomyRootCounts` counts
@@ -222,7 +225,26 @@ console.log(
 );
 ```
 
+### Find products by image
+
+Pass a direct public HTTPS URL or use `b64` for standard base64 without a data URI
+prefix. Use one JPEG, PNG or WebP up to 8 MiB and 16 million pixels. The optional
+brand narrows matches. If no listings match that brand, the API searches by
+image alone. Each successful search costs one More Like This unit, even when
+there are no results. An eligible Developer API key is required.
+
+```ts
+const page = await client.findProductsByImage({
+  image: { url: photoUrl },
+  brand: "Reiss",
+});
+for (const match of page.items)
+  console.log(match.product.productUrl, match.visualSimilarity);
+```
+
 ### Search controls
+
+Use `inStockOnly: true` to require confirmed stock. Products with unknown availability are excluded.
 
 Each `searchProducts` field controls one thing. `q` says what to find and is
 understood by default — rewritten for retrieval, with category, colour, brand,

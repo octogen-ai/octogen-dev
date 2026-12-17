@@ -1800,3 +1800,86 @@ describe("OctogenClient retrieve", () => {
     expect(calls).toHaveLength(0);
   });
 });
+
+describe("image search", () => {
+  it("sends exactly one source and returns ranked matches and brand fallback", async () => {
+    const { calls, fetchMock } = createFetchMock({
+      requestId: "abc",
+      method: "visual-v1",
+      brandStatus: "fallback",
+      items: [
+        {
+          product: { uuid: "p", productUrl: "https://shop.test/coat" },
+          visualSimilarity: 0.88,
+        },
+      ],
+    });
+    const client = new OctogenClient({ apiKey: "key", fetch: fetchMock });
+    const params = { image: { url: "https://shop.test/coat.jpg" }, brand: "Reiss" };
+    const page = await client.findProductsByImage(params);
+    const call = lastCall(calls);
+    expect(call.input).toBe(BASE_URL + "/products/find-by-image");
+    expect(call.init?.method).toBe("POST");
+    expect(requestBodyJson(call)).toEqual(params);
+    expect(page.brandStatus).toBe("fallback");
+    expect(page.items[0]?.visualSimilarity).toBe(0.88);
+    await client.findProductsByImage({ image: { b64: "YQ==" } });
+    expect(requestBodyJson(lastCall(calls))).toEqual({ image: { b64: "YQ==" } });
+  });
+
+  it("rejects malformed image requests without a network call", async () => {
+    const { calls, fetchMock } = createFetchMock();
+    const client = new OctogenClient({ apiKey: "key", fetch: fetchMock });
+    await expect(
+      // @ts-expect-error JavaScript callers can still supply two sources.
+      client.findProductsByImage({ image: { url: "https://shop.test/", b64: "YQ==" } }),
+    ).rejects.toThrow("exactly one");
+    for (const url of [
+      "http://shop.test/",
+      "https://user@shop.test/",
+      "https://shop.test:8888/",
+      "https://shop.test/#a",
+      "https://",
+    ]) {
+      await expect(client.findProductsByImage({ image: { url } })).rejects.toThrow();
+    }
+    await expect(
+      client.findProductsByImage({ image: { b64: "data:image/png;base64,YQ==" } }),
+    ).rejects.toThrow();
+    await expect(
+      client.findProductsByImage({ image: { b64: "YQ==" }, brand: "  " }),
+    ).rejects.toThrow();
+    expect(calls).toHaveLength(0);
+  });
+});
+
+it("passes stock and exact enrichment phrases through search and facet counts", async () => {
+  const { calls, fetchMock } = createFetchMock({
+    items: [],
+    effectiveQuery: { text: "coat", understood: true, inStockOnly: true },
+  });
+  const client = new OctogenClient({ apiKey: "key", fetch: fetchMock });
+  const facets = [{ name: FacetName.STYLES, values: ["Smart casual"] }];
+  const excludeFacets = [{ name: FacetName.TAGS, values: ["pleated front"] }];
+  const page = await client.searchProducts({
+    q: "coat",
+    inStockOnly: true,
+    facets,
+    excludeFacets,
+  });
+  expect(page.effectiveQuery?.inStockOnly).toBe(true);
+  expect(requestBodyJson(lastCall(calls))).toMatchObject({
+    in_stock_only: true,
+    facets,
+    exclude_facets: excludeFacets,
+  });
+  const facetNames = [
+    "color_family",
+    "color",
+    "category_path.depth_0",
+    "styles",
+    "tags",
+  ] as const;
+  await client.countProductFacets({ facetNames: [...facetNames] });
+  expect(requestBodyJson(lastCall(calls))).toMatchObject({ facet_names: facetNames });
+});

@@ -35,6 +35,7 @@ OPERATIONS: Final[dict[str, Operation]] = {
     "countProductFacets": Operation("POST", "/products/facet-counts"),
     "createUrlList": Operation("POST", "/coverage/url-lists"),
     "deleteUrlList": Operation("DELETE", "/coverage/url-lists/{urlListId}"),
+    "findProductsByImage": Operation("POST", "/products/find-by-image"),
     "getBrandDirectory": Operation("GET", "/brands/directory"),
     "getBrandCoverage": Operation("GET", "/brands/{brand}/coverage"),
     "getBrandDetails": Operation("GET", "/brands/{brand}"),
