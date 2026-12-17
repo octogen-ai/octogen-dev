@@ -96,6 +96,8 @@ export const FacetName = {
   AGE_GROUPS: "age_groups",
   COLOR: "color",
   COLOR_FAMILY: "color_family",
+  STYLES: "styles",
+  TAGS: "tags",
   IS_ACTIVEWEAR: "is_activewear",
   CATEGORY_PATH_DEPTH_0: "category_path.depth_0",
   CATEGORY_PATH_DEPTH_1: "category_path.depth_1",
@@ -212,6 +214,8 @@ export interface SearchProductsParams {
    * setting it was minted under.
    */
   diversity?: boolean;
+  /** Require confirmed stock. Unknown availability is excluded. */
+  inStockOnly?: boolean;
   /**
    * Reserved for diagnostic detail.
    * {@link ProgrammaticProductSearchPage.effectiveQuery} arrives without it.
@@ -243,6 +247,7 @@ export interface ProgrammaticProductSearchRequest {
   stores?: string[];
   limit: number;
   cursor?: string;
+  in_stock_only?: boolean;
   relax?: boolean;
   diversity?: boolean;
   debug?: boolean;
@@ -321,6 +326,15 @@ export type ProgrammaticProductLookupRequest =
 export type ProgrammaticProductLookupRequestBody = Partial<
   Omit<ProgrammaticProductLookupRequest, "url">
 > & { url: string };
+
+export type ImageSource = { url: string; b64?: never } | { b64: string; url?: never };
+export interface FindByImageRequest {
+  image: ImageSource;
+  brand?: string;
+}
+export type EnrichmentColor = components["schemas"]["EnrichmentColor"];
+export type ImageMatch = components["schemas"]["ImageMatch"];
+export type FindByImageResponse = components["schemas"]["FindByImageResponse"];
 
 export interface MoreLikeThisSource {
   url?: string;
@@ -608,6 +622,7 @@ export interface CanonicalBrand {
 }
 
 export interface ProductEnrichment {
+  all_colors?: EnrichmentColor[] | null;
   type?: string | null;
   type_synonyms?: string[] | null;
   tags?: string[] | null;
@@ -1185,7 +1200,9 @@ export interface ListCatalogsParams {
 // ── Facet counts (/v1/products/facet-counts) ────────────────────────────────
 
 /** Facets whose values `countProductFacets` can count. */
-export type FacetCountName = "color_family" | "category_path.depth_0";
+export type FacetCountName = NonNullable<
+  components["schemas"]["ProgrammaticFacetCountsRequest"]["facet_names"]
+>[number];
 
 /** One category to count, named by the facets that select it. */
 export interface FacetCountCategory {

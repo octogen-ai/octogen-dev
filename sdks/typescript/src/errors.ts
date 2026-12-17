@@ -13,6 +13,8 @@ export interface OctogenAPIErrorOptions {
   cause?: unknown;
 }
 
+export class InvalidImageRequest extends TypeError {}
+
 export class MissingAPIKeyError extends OctogenError {
   constructor(
     message = "Octogen API key required. Set OCTOGEN_PLATFORM_API_KEY or pass apiKey.",

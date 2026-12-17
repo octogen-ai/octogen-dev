@@ -69,10 +69,24 @@ const cases = [
     },
   },
   {
+    operation: "findProductsByImage",
+    argv: ["find-by-image", "--image", "https://example.com/coat.jpg"],
+    path: "/products/find-by-image",
+    body: { image: { url: "https://example.com/coat.jpg" } },
+    response: {
+      items: [],
+      brandStatus: "not_requested",
+      method: "visual-v1",
+      requestId: "image",
+    },
+    exit: 6,
+  },
+  {
     operation: "searchProducts",
     argv: [
       "search",
       "dress",
+      "--in-stock-only",
       "--price-min",
       "2",
       "--price-max",
@@ -87,6 +101,7 @@ const cases = [
     path: "/products/search",
     body: {
       q: "dress",
+      in_stock_only: true,
       limit: 50,
       price_min: 2,
       price_max: 20,

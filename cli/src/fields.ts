@@ -1,5 +1,5 @@
 /** Declarative CLI presentation and SDK argument names. API shape lives in generated/contract.ts. */
-import type { components } from "@octogen-ai/sdk";
+import type { components, FindByImageRequest } from "@octogen-ai/sdk";
 
 import { CONTRACT, scalar, type Binding } from "./contract.js";
 export type FieldBinding = Binding;
@@ -49,6 +49,11 @@ export const CACHE_POLICIES = choices("lookupProduct", "onDemandCachePolicy");
 
 // ── POST /products/search ──────────────────────────────────────────────────
 
+export const IMAGE_FIELDS = {
+  image: { flag: "--image", codec: "custom", placeholder: "https-url|-" },
+  brand: { flag: "--brand" },
+} satisfies FieldMap<FindByImageRequest>;
+
 export const SEARCH_FIELDS = {
   brand_quality_max: unsupported(
     "Brand-quality bounds are a ranking-policy knob; reach them with `storerouter api`.",
@@ -70,6 +75,7 @@ export const SEARCH_FIELDS = {
     "Not yet a flag on `search`; send it with `storerouter api POST /products/search`.",
   ),
   facets: { flag: "--facet", codec: "facets", multiple: true, placeholder: "k=v" },
+  in_stock_only: { flag: "--in-stock-only", sdkName: "inStockOnly" },
   include: unsupported(
     "Adds each result's taxonomy attributes, which this command does not print; " +
       "reach them with `storerouter api`.",
@@ -255,6 +261,7 @@ export const BRAND_CATEGORIES_FIELDS = {
 export const FIELD_MAPS: Readonly<
   Record<string, Readonly<Record<string, FieldBinding>>>
 > = Object.freeze({
+  findProductsByImage: IMAGE_FIELDS,
   lookupProduct: LOOKUP_FIELDS,
   moreLikeThisProducts: SIMILAR_FIELDS,
   resolveProductFromHtml: RESOLVE_FIELDS,

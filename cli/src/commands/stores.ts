@@ -587,7 +587,7 @@ export const storesProductsCommand = {
   run: runProducts,
   summary: "Browse or search one store's products",
   usage:
-    "stores products <domain|url> [query] [--facet k=v]… [--price-min <n>] [--price-max <n>] [--limit <n>] [--cursor <c>]",
+    "stores products <domain|url> [query] [--facet k=v]… [--price-min <n>] [--price-max <n>] [--in-stock-only] [--limit <n>] [--cursor <c>]",
 } satisfies CommandSpec;
 
 // ── stores similar ──────────────────────────────────────────────────────────

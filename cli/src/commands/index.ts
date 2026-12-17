@@ -26,6 +26,7 @@ import {
   brandsShowCommand,
   brandsSimilarCommand,
 } from "./brands.js";
+import { findByImageCommand } from "./find-by-image.js";
 import { lookupCommand } from "./lookup.js";
 import { resolveCommand } from "./resolve.js";
 import { searchCommand } from "./search.js";
@@ -51,6 +52,7 @@ export const ALL_COMMANDS = [
   lookupCommand,
   searchCommand,
   similarCommand,
+  findByImageCommand,
   storesSearchCommand,
   storesSimilarCommand,
   storesShowCommand,

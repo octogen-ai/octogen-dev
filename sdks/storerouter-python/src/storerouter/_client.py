@@ -10,7 +10,16 @@ from collections.abc import AsyncIterator, Callable, Coroutine, Iterator, Sequen
 from concurrent.futures import Future
 from dataclasses import dataclass
 from types import TracebackType
-from typing import Any, Concatenate, Generic, ParamSpec, Self, TypeVar, overload
+from typing import (
+    TYPE_CHECKING,
+    Any,
+    Concatenate,
+    Generic,
+    ParamSpec,
+    Self,
+    TypeVar,
+    overload,
+)
 
 import httpx
 from octogen_ai_sdk import (
@@ -373,6 +382,9 @@ class StoreRouter:
     retrieve_products = _Blocking(AsyncStoreRouter.retrieve_products)
     resolve_product_from_html = _Blocking(AsyncStoreRouter.resolve_product_from_html)
     search_products = _Blocking(AsyncStoreRouter.search_products)
+    # Older supported octogen-ai-sdk versions predate image search.
+    if TYPE_CHECKING or hasattr(AsyncStoreRouter, "find_products_by_image"):
+        find_products_by_image = _Blocking(AsyncStoreRouter.find_products_by_image)
     count_product_facets = _Blocking(AsyncStoreRouter.count_product_facets)
     more_like_this_products = _Blocking(AsyncStoreRouter.more_like_this_products)
 

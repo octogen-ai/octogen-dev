@@ -1094,6 +1094,7 @@ describe("storerouter stores products", () => {
         "https://www.TheReformation.com/products/x",
         "linen",
         "dress",
+        "--in-stock-only",
         "--facet",
         "color_family=red",
         "--price-max",
@@ -1109,6 +1110,7 @@ describe("storerouter stores products", () => {
     expect(result.requests).toHaveLength(1);
     expect(result.requests[0]?.body).toEqual({
       stores: ["thereformation.com"],
+      in_stock_only: true,
       q: "linen dress",
       facets: [{ name: "color_family", values: ["red"] }],
       price_max: 300,

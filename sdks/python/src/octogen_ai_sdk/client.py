@@ -52,6 +52,9 @@ from octogen_ai_sdk.models import (
     EmbeddingColumn,
     Facet,
     FacetCountName,
+    FindByImageRequest,
+    FindByImageResponse,
+    ImageSource,
     MerchantProductUrlLookupResponse,
     MeResponse,
     PricePreference,
@@ -561,6 +564,7 @@ class OctogenClient:
         limit: int | None = None,
         cursor: str | None = None,
         relax: bool | None = None,
+        in_stock_only: bool | None = None,
         diversity: bool | None = None,
         debug: bool | None = None,
         include: Sequence[Literal["attributes"]] | None = None,
@@ -570,6 +574,7 @@ class OctogenClient:
     ) -> ProgrammaticProductSearchPage:
         """Search indexed products by free text, filters, or both.
 
+        Set ``in_stock_only=True`` to require confirmed availability.
         ``q`` is understood by default — rewritten for retrieval, with filters
         derived from it; ``understand=False`` matches it as written. ``facets``
         and ``exclude_facets`` say what to keep and drop, ``catalogs`` (1-500
@@ -635,6 +640,7 @@ class OctogenClient:
                 limit=limit,
                 cursor=cursor,
                 relax=relax,
+                in_stock_only=in_stock_only,
                 diversity=diversity,
                 debug=debug,
                 include=include,
@@ -662,6 +668,7 @@ class OctogenClient:
                 limit=50 if limit is None else limit,
                 cursor=cursor,
                 relax=relax,
+                in_stock_only=in_stock_only,
                 diversity=diversity,
                 debug=debug,
                 include=None if include is None else list(include),
@@ -670,6 +677,35 @@ class OctogenClient:
             "searchProducts", json=_body(resolved), context=context, timeout=timeout
         )
         return ProgrammaticProductSearchPage.model_validate(data)
+
+    async def find_products_by_image(
+        self,
+        *,
+        image: ImageSource | dict[str, str] | None = None,
+        brand: str | None = None,
+        request: FindByImageRequest | None = None,
+        context: RequestContext | None | _ContextUnset = _CONTEXT_UNSET,
+        timeout: Timeout | None = None,
+    ) -> FindByImageResponse:
+        """Find up to ten listings from a photo. Send ``image={"url": ...}``
+        or ``image={"b64": ...}``. A brand with no matches falls back to image alone.
+        """
+        if request is not None:
+            _reject_mixed("find_products_by_image", image=image, brand=brand)
+            resolved = _require_model(
+                "find_products_by_image", request, FindByImageRequest
+            )
+        else:
+            resolved = FindByImageRequest(
+                image=ImageSource.model_validate(image), brand=brand
+            )
+        data = await self._json(
+            "findProductsByImage",
+            json=_body(resolved),
+            context=context,
+            timeout=timeout,
+        )
+        return FindByImageResponse.model_validate(data)
 
     async def count_product_facets(
         self,
