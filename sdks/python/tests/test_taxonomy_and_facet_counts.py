@@ -14,6 +14,8 @@ import pytest
 import respx
 from octogen_ai_sdk import (
     Facet,
+    FacetCountName,
+    FacetName,
     OctogenClient,
     OctogenNotFoundError,
     ProgrammaticCatalogPage,
@@ -372,6 +374,54 @@ async def test_count_product_facets_sends_every_field_under_its_wire_name() -> N
 
 
 @respx.mock
+async def test_count_all_facets_and_reuse_exact_phrases_in_search() -> None:
+    names: list[FacetCountName] = [
+        "color_family",
+        "color",
+        "category_path.depth_0",
+        "styles",
+        "tags",
+    ]
+    values = [
+        "blue",
+        "navy",
+        "apparel & accessories",
+        "Mid-Century Modern",
+        "pleated front",
+    ]
+    route = respx.post(f"{BASE_URL}/products/facet-counts").respond(
+        200,
+        json={
+            "categories": [],
+            "attributes": [],
+            "facets": [
+                {"name": name, "values": [{"value": value, "count": 7}]}
+                for name, value in zip(names, values, strict=True)
+            ],
+            "effectiveQuery": EFFECTIVE_QUERY,
+        },
+    )
+    search = respx.post(f"{BASE_URL}/products/search").respond(200, json={"items": []})
+    async with OctogenClient(api_key="key") as client:
+        counts = await client.count_product_facets(facet_names=names)
+        assert _body(route) == {"facet_names": names}
+        assert [facet.name for facet in counts.facets] == names
+        assert [facet.values[0].value for facet in counts.facets] == values
+        styles, tags = counts.facets[-2:]
+        await client.search_products(
+            facets=[Facet(name=FacetName.STYLES, values=[styles.values[0].value])],
+            exclude_facets=[Facet(name=FacetName.TAGS, values=[tags.values[0].value])],
+        )
+
+    assert _body(search)["facets"] == [
+        {"name": "styles", "values": ["Mid-Century Modern"]}
+    ]
+    assert _body(search)["exclude_facets"] == [
+        {"name": "tags", "values": ["pleated front"]}
+    ]
+
+
+@respx.mock
 async def test_count_product_facets_sends_an_empty_body_by_default() -> None:
     route = respx.post(f"{BASE_URL}/products/facet-counts").mock(
         return_value=httpx.Response(200, json={**COUNTS_RESPONSE, "categories": []})
@@ -471,6 +521,8 @@ async def test_count_product_facets_sends_a_prebuilt_request() -> None:
         ),
         ({"facet_names": []}, "nothing to count"),
         ({"facet_names": ["brand_name"]}, "facet_names"),
+        ({"facet_names": ["style"]}, "facet_names"),
+        ({"facet_names": ["tags", "tags"]}, "more than once"),
         ({"value_limit": 0}, "value_limit"),
         ({"catalogs": []}, "catalogs"),
     ],

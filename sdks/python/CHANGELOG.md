@@ -4,6 +4,9 @@
 
 - `find_products_by_image` finds listings from a photo with an optional brand.
 - Search supports `in_stock_only=True`. Product enrichment exposes `all_colors`.
+- `count_product_facets` accepts `color`, `styles` and `tags` alongside
+  `color_family` and `category_path.depth_0` in a single request.
+  Use `FacetName.STYLES` and `FacetName.TAGS` to filter by exact phrases.
 
 ## 0.22.0 — 2026-12-12
 

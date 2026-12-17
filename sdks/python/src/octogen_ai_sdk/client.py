@@ -749,8 +749,12 @@ class OctogenClient:
           attributes on more leaf categories first. Sending both is a ``422``,
           so it raises here. With no category path in ``context_facets``, no
           attributes are counted.
-        * ``facet_names`` — ``"color_family"`` (the server default) and/or
-          ``"category_path.depth_0"``, counted the same way.
+        * ``facet_names`` — any combination of ``"color_family"`` (the default),
+          ``"color"``, ``"category_path.depth_0"``, ``"styles"`` and ``"tags"``,
+          each at most once. Requesting ``"color"`` counts color versions of
+          products throughout the response. For ``"styles"`` and ``"tags"``,
+          pass the returned phrases back to search with case and punctuation
+          intact. The taxonomy attribute ``"style"`` is separate.
 
         ``context_facets`` narrow attribute and facet value counts only, such
         as the category being browsed; ``categories`` counts ignore them, so
