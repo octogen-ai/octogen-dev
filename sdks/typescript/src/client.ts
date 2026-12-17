@@ -587,7 +587,15 @@ export class OctogenClient {
     }
     if (typeof image.url === "string") {
       const url = image.url;
-      if (url.length > 2048 || !/^https:\/\/[^/]/iu.test(url) || /[\s#\\]/u.test(url)) {
+      // URL normalizes empty userinfo away. Inspect the original authority
+      // without rejecting an @ in a path or signed query string.
+      const authority = /^https:\/\/([^/?#]+)/iu.exec(url)?.[1];
+      if (
+        !authority ||
+        authority.includes("@") ||
+        url.length > 2048 ||
+        /[\s#\\]/u.test(url)
+      ) {
         throw new InvalidImageRequest("Use a direct HTTPS image URL");
       }
       let parsed: URL;
@@ -596,7 +604,7 @@ export class OctogenClient {
       } catch {
         throw new InvalidImageRequest("Use a direct HTTPS image URL");
       }
-      if (parsed.port || parsed.username || parsed.password) {
+      if (parsed.port) {
         throw new InvalidImageRequest("Use HTTPS port 443 without credentials");
       }
     } else if (

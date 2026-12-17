@@ -1815,7 +1815,10 @@ describe("image search", () => {
       ],
     });
     const client = new OctogenClient({ apiKey: "key", fetch: fetchMock });
-    const params = { image: { url: "https://shop.test/coat.jpg" }, brand: "Reiss" };
+    const params = {
+      image: { url: "https://shop.test/@images/coat.jpg?key=a@b" },
+      brand: "Reiss",
+    };
     const page = await client.findProductsByImage(params);
     const call = lastCall(calls);
     expect(call.input).toBe(BASE_URL + "/products/find-by-image");
@@ -1837,6 +1840,8 @@ describe("image search", () => {
     for (const url of [
       "http://shop.test/",
       "https://user@shop.test/",
+      "https://@shop.test/",
+      "https://:@shop.test/",
       "https://shop.test:8888/",
       "https://shop.test/#a",
       "https://",
