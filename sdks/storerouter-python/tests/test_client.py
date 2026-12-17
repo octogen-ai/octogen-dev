@@ -10,6 +10,7 @@ import respx
 from storerouter import (
     AsyncStoreRouter,
     AuthenticationError,
+    Facet,
     LookupResult,
     MissingAPIKeyError,
     NotFoundError,
@@ -18,6 +19,7 @@ from storerouter import (
     StoreRouter,
 )
 from storerouter._client import DEFAULT_BASE_URL
+from storerouter.models import ProgrammaticFacetCountsRequest
 
 from .conftest import BASE_URL, product_payload
 
@@ -204,6 +206,36 @@ def test_sync_client_round_trip(api: respx.MockRouter) -> None:
         results = client.lookup_products(["https://shop.test/products/x"])
         assert results[0].product is not None
         assert results[0].product.title == "x"
+
+
+def test_sync_count_product_facets_with_prebuilt_request(api: respx.MockRouter) -> None:
+    route = api.post("/products/facet-counts").respond(
+        200,
+        json={
+            "categories": [],
+            "attributes": [],
+            "facets": [
+                {"name": "styles", "values": []},
+                {"name": "tags", "values": [{"value": "pleated front", "count": 4}]},
+            ],
+            "effectiveQuery": {"text": "", "understood": False},
+        },
+    )
+    request = ProgrammaticFacetCountsRequest(
+        facet_names=["styles", "tags"],
+        facets=[Facet(name="styles", values=["Mid-Century Modern"])],
+        exclude_facets=[Facet(name="tags", values=["button-down collar"])],
+    )
+    with StoreRouter(api_key="sk_test", base_url=BASE_URL) as client:
+        counts = client.count_product_facets(request=request)
+
+    assert json.loads(route.calls.last.request.content) == {
+        "facet_names": ["styles", "tags"],
+        "facets": [{"name": "styles", "values": ["Mid-Century Modern"]}],
+        "exclude_facets": [{"name": "tags", "values": ["button-down collar"]}],
+    }
+    assert counts.facets[1].values[0].value == "pleated front"
+    assert counts.facets[1].values[0].count == 4
 
 
 def test_sync_client_raises_typed_errors(api: respx.MockRouter) -> None:

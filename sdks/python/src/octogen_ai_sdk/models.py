@@ -183,6 +183,8 @@ class FacetName(StrEnum):
     COLOR = "color"
     COLOR_FAMILY = "color_family"
     IS_ACTIVEWEAR = "is_activewear"
+    STYLES = "styles"
+    TAGS = "tags"
     CATEGORY_PATH_DEPTH_0 = "category_path.depth_0"
     CATEGORY_PATH_DEPTH_1 = "category_path.depth_1"
     CATEGORY_PATH_DEPTH_2 = "category_path.depth_2"
@@ -375,7 +377,9 @@ class ProgrammaticProductSearchRequest(_RequestModel):
         return self
 
 
-FacetCountName = Literal["color_family", "category_path.depth_0"]
+FacetCountName = Literal[
+    "color_family", "color", "category_path.depth_0", "styles", "tags"
+]
 
 
 class ProgrammaticFacetCountCategory(_RequestModel):
@@ -430,7 +434,7 @@ class ProgrammaticFacetCountsRequest(_RequestModel):
     #: ``attributes``. ``None`` sends nothing (the server default is off).
     derive_attributes: bool | None = None
     #: ``None`` sends nothing, and the server counts ``color_family``.
-    facet_names: list[FacetCountName] | None = Field(default=None, max_length=2)
+    facet_names: list[FacetCountName] | None = Field(default=None, max_length=5)
     value_limit: int | None = Field(default=None, ge=1, le=1000)
 
     _check_catalog_keys = field_validator("catalogs")(_validate_catalog_keys)

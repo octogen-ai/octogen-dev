@@ -124,6 +124,12 @@ if that stops being true — see
   counts. `derive_attributes=True` counts every filterable attribute under the
   category path in `context_facets` instead of naming `attributes`; sending
   both is a `422`, so the SDK raises before the request.
+  You can request all five names together in `facet_names` — `color_family`
+  (the default), `color`, `category_path.depth_0`, `styles` and `tags`.
+  Including `color` makes every count refer to color versions of products.
+  Reuse `styles` and `tags` values such as `pleated front` as whole phrases in
+  `facets` or `exclude_facets`, preserving case and punctuation. The taxonomy
+  attribute `style` is separate.
 - `list_catalogs(q=..., taxonomy_root=..., cursor=..., limit=...)` lists the
   catalogs your key may search, by display name; each `catalog` key goes in
   `catalogs` on `search_products`. The page's `taxonomy_root_counts` counts
